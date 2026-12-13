@@ -167,7 +167,7 @@ export const KB: KbEntry[] = [
   {
     id: 'setup-time',
     title: 'Setup time',
-    q: ['how long', 'setup time', 'how fast', 'how quickly', 'time to start', 'kitna time'],
+    q: ['how long', 'how much time', 'setup time', 'how fast', 'how quickly', 'time to start', 'kitna time'],
     a: "Most businesses **go live in about 30 minutes**. You connect your number, teach Pia your services and prices (or paste your website), test her, and share your QR code.",
     follow: ['How does it work?', 'Start a free trial'],
     buying: true,

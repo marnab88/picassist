@@ -66,6 +66,7 @@ export default function PiaWidget() {
       }
     } catch { /* storage unavailable */ }
     if (!restored) later(() => setTeaser(true), 2500);
+    fetch('/api/pia').catch(() => undefined); // wake the server so the first reply is quick
     return () => timers.current.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -151,12 +152,18 @@ export default function PiaWidget() {
     setTyping(true);
     const started = Date.now();
     let r: PiaReply;
+    // Ask the server (which can use an AI model); if it is slow or down, answer from the built-in knowledge base.
+    const ctrl = new AbortController();
+    const cut = setTimeout(() => ctrl.abort(), 6000);
     try {
-      const res = await fetch('/api/pia', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history }) });
+      const res = await fetch('/api/pia', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: history }), signal: ctrl.signal });
       if (!res.ok) throw new Error(String(res.status));
       r = await res.json();
+      if (!r || typeof r.reply !== 'string') throw new Error('bad reply');
     } catch {
       r = localAnswer(text, lastQuestion());
+    } finally {
+      clearTimeout(cut);
     }
     const wait = Math.max(0, 650 - (Date.now() - started));
     later(() => {
@@ -259,7 +266,7 @@ export default function PiaWidget() {
               <strong style={{ fontSize: 16 }}>Pia</strong>
               <span style={{ fontSize: 12.5, color: '#B8BDD9', display: 'flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#34D399' }} />
-                {typing ? 'typing…' : 'PicAssist assistant · replies instantly'}
+                {typing ? 'typing…' : 'PicAssist assistant · online'}
               </span>
             </span>
             <button type="button" className="pia-icon" onClick={() => { if (!typing) { add({ from: 'user', text: 'Talk to the team' }); startHandoff(); } }} aria-label="Talk to the team" title="Talk to the team">

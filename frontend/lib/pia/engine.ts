@@ -22,7 +22,7 @@ const STOP = new Set(
 );
 
 const SYNONYMS: Record<string, string> = {
-  cost: 'price', costs: 'price', pricing: 'price', prices: 'price', fee: 'price', fees: 'price', charge: 'price', kitna: 'price', kitne: 'price', rate: 'price', plan: 'plan', plans: 'plan', package: 'plan',
+  much: 'price', cost: 'price', costs: 'price', pricing: 'price', prices: 'price', fee: 'price', fees: 'price', charge: 'price', kitna: 'price', kitne: 'price', rate: 'price', plan: 'plan', plans: 'plan', package: 'plan',
   appointment: 'book', appointments: 'book', booking: 'book', bookings: 'book', slot: 'book', slots: 'book', schedule: 'book',
   wa: 'whatsapp', whatsap: 'whatsapp', watsapp: 'whatsapp',
   trial: 'trial', free: 'trial', signup: 'trial', register: 'trial',
@@ -80,6 +80,9 @@ const CHIP_TARGET: Record<string, string> = {
 
 export type Hit = { entry: KbEntry; score: number };
 
+/** Words that decide the topic even when other words (like an industry name) also match. */
+const BOOST: Record<string, string> = { time: 'setup-time', price: 'pricing', trial: 'trial', demo: 'demo', language: 'languages', hindi: 'languages', hinglish: 'languages', payment: 'payments', review: 'reviews' };
+
 export function retrieve(query: string, limit = 4): Hit[] {
   const chip = CHIP_TARGET[query.trim().toLowerCase()];
   if (chip) {
@@ -97,6 +100,7 @@ export function retrieve(query: string, limit = 4): Hit[] {
       else if (ix.body.has(t)) s += 0.5 * idf;
     }
     for (const p of ix.phrases) if (nq.includes(' ' + p + ' ')) s += 4 + p.split(' ').length;
+    for (const t of qt) if (BOOST[t] === ix.entry.id) s += 12;
     return { entry: ix.entry, score: s };
   });
   return hits.filter((h) => h.score > 0).sort((a, b) => b.score - a.score).slice(0, limit);
