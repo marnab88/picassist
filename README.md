@@ -1,0 +1,79 @@
+# PicAssist
+
+A 24x7 AI WhatsApp receptionist for local businesses. Pia answers customer questions, books appointments, collects UPI payments and asks for Google reviews on the business's own WhatsApp number.
+
+This repository holds the marketing website, the free-trial signup and the first version of the API.
+
+| Folder | Stack | What it is |
+| --- | --- | --- |
+| `frontend/` | Next.js 15 (App Router), React 19, TypeScript | Home page and 5-step signup, built from the approved design |
+| `backend/` | Laravel 13, PHP 8.3, Sanctum | REST API: plans, contact enquiries, signup, login |
+| database | PostgreSQL 16 | Users, businesses, WhatsApp numbers, plans, subscriptions, enquiries |
+
+## Run it with Docker
+
+```bash
+docker compose up --build
+```
+
+- Website: http://localhost:3000
+- API: http://localhost:8000/api/v1/plans
+
+## Run it without Docker
+
+You need PHP 8.3 with `pdo_pgsql`, Composer, Node.js 20+ and a PostgreSQL database.
+
+**API**
+
+```bash
+cd backend
+composer install
+cp .env.example .env          # set DB_* to your Postgres database
+php artisan key:generate
+php artisan migrate --seed    # creates tables and the Starter, Growth and Pro plans
+php artisan serve             # http://localhost:8000
+```
+
+**Website**
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local    # NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+npm run dev                   # http://localhost:3000
+```
+
+## API
+
+All routes are under `/api/v1` and return JSON.
+
+| Method | Path | Auth | Purpose |
+| --- | --- | --- | --- |
+| GET | `/plans` | none | Active plans with prices in rupees |
+| POST | `/enquiries` | none | Contact form (name, business_name, whatsapp, business_type, consent, ...) |
+| POST | `/auth/register` | none | Free-trial signup: creates the user, business, pending WhatsApp number and a 14-day trial |
+| POST | `/auth/login` | none | Returns a Sanctum token |
+| GET | `/auth/me` | Bearer token | The user and their businesses, plan and trial end |
+| POST | `/auth/logout` | Bearer token | Revokes the current token |
+
+Run the API tests with `php artisan test`.
+
+## What is real and what is simulated
+
+Real: the contact form and signup save to Postgres through the API; validation runs on both sides.
+
+Simulated in the frontend for now, to be built next:
+
+- **Connect with Facebook** (signup step 3) shows a connected state after 2 seconds. It needs Meta Embedded Signup as a Meta Tech Provider.
+- **Scan website** (signup step 4) shows example counts. It needs the website-learning job.
+- **Continue with Google** fills in a sample name and email. It needs Google OAuth.
+- The **live demo** and the industry and journey sections play scripted chats in the browser.
+
+Placeholders to replace before launch: `[YOUR NUMBER]`, `[YOUR EMAIL]` and `[YOUR OFFICE ADDRESS]` in the contact section of the home page.
+
+## Brand
+
+- Colours: midnight `#0B1028`, saffron `#F5A524`, cream `#FFF8EE`, emerald `#0E9F6E`, mint `#34D399`
+- Font: Plus Jakarta Sans (loaded with `next/font`)
+- Mascot: Pia, `frontend/components/Pia.tsx` (poses: wave, booked, thinking, night)
+- Logo: `frontend/public/logo.svg`, favicon `frontend/app/icon.svg`

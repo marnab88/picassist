@@ -1,0 +1,87 @@
+/* PicAssist global styles. Colours: midnight #0B1028, saffron #F5A524, cream #FFF8EE, emerald #0E9F6E. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+  color: #0b1028;
+  background: #fff8ee;
+}
+a {
+  color: #0b1028;
+}
+a:hover {
+  color: #b45309;
+}
+.page-dark a {
+  color: #f5a524;
+}
+.page-dark a:hover {
+  color: #fde7b8;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Home page animations */
+
+.pa-msg{animation:paPop .5s cubic-bezier(.2,.9,.25,1.15) both}
+.pa-panel{animation:paSlide .55s cubic-bezier(.2,.8,.2,1) both}
+.pa-typing{animation:paType 1.05s ease both;overflow:hidden}
+.pa-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#0E9F6E;animation:paBounce .9s ease-in-out infinite}
+.pa-bar{animation:paFill 6s linear both}
+.pa-tile:hover{transform:translateY(-3px)}
+.pa-bar5{animation:paFill 5s linear both}
+.pa-orbit{animation:paSpin 40s linear infinite}
+.pa-orbit2{animation:paSpin 14s linear infinite reverse}
+.pa-phone{animation:paZoom .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes paSpin{to{transform:rotate(360deg)}}
+@keyframes paZoom{from{opacity:0;transform:translateY(30px) rotate(-4deg) scale(.92)}to{opacity:1;transform:none}}
+.pa-bento{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:16px}
+.pa-b1{grid-row:span 2}.pa-b2{grid-column:span 2}
+@media(max-width:880px){.pa-bento{grid-template-columns:1fr}.pa-b1{grid-row:auto}.pa-b2{grid-column:auto}}
+.pa-float{animation:paFloat 3.4s ease-in-out infinite}
+.pa-twinkle{animation:paTw 2.2s ease-in-out infinite}
+.pa-row{animation:paPop .6s cubic-bezier(.2,.9,.25,1.15) both}
+@keyframes paFloat{50%{transform:translateY(-12px)}}
+@keyframes paTw{50%{opacity:.3;transform:scale(.6)}}
+@keyframes paPop{from{opacity:0;transform:translateY(16px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes paSlide{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+@keyframes paType{0%{opacity:0;max-height:0}12%{opacity:1;max-height:44px}88%{opacity:1;max-height:44px}100%{opacity:0;max-height:0;padding:0;margin:0}}
+@keyframes paBounce{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(-4px);opacity:1}}
+@keyframes paFill{from{width:0}to{width:100%}}
+
+/* Signup page */
+
+.su-in{width:100%;box-sizing:border-box;background:rgba(255,255,255,.04);border:1.5px solid #2B3463;border-radius:14px;padding:14px 16px;font-family:inherit;font-size:15px;color:#FFFFFF;outline:none;transition:border-color .25s,box-shadow .25s,background .25s}
+.su-in::placeholder{color:#6B7299}.su-in:focus{border-color:#F5A524;background:rgba(245,165,36,.06);box-shadow:0 0 0 4px rgba(245,165,36,.15)}
+.su-step{animation:suIn .55s cubic-bezier(.2,.8,.2,1) both}
+.su-blob{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55;animation:suDrift 14s ease-in-out infinite alternate}
+.su-pulse{animation:suPulse 1.8s ease-out infinite}
+.su-shake{animation:suShake .45s ease both}
+.su-spin{animation:suSpin 1s linear infinite}
+.su-orbit{animation:suSpin 30s linear infinite}
+.su-scan{animation:suScan 2.2s cubic-bezier(.4,0,.2,1) both}
+.su-ring{animation:suRing 2.4s ease-out infinite}
+.su-float{animation:suFloat 3.4s ease-in-out infinite}
+.su-tile:hover{transform:translateY(-2px);border-color:#F5A524}
+@keyframes suIn{from{opacity:0;transform:translateY(24px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes suDrift{to{transform:translate(80px,60px) scale(1.15)}}
+@keyframes suPulse{0%{box-shadow:0 0 0 0 rgba(245,165,36,.6)}100%{box-shadow:0 0 0 14px rgba(245,165,36,0)}}
+@keyframes suShake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@keyframes suSpin{to{transform:rotate(360deg)}}
+@keyframes suScan{from{width:0}to{width:100%}}
+@keyframes suRing{from{transform:scale(.6);opacity:.8}to{transform:scale(1.8);opacity:0}}
+@keyframes suFloat{50%{transform:translateY(-10px)}}
