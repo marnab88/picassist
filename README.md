@@ -54,6 +54,16 @@ Pia appears at the bottom right of every page. She greets visitors, explains Pic
 
 Without an AI key Pia answers from the knowledge base by keyword retrieval. To let an AI model write natural answers from the same knowledge (RAG), set `ANTHROPIC_API_KEY` (and optionally `PIA_MODEL`) in Vercel's environment variables. `GET /api/pia` shows whether the AI is switched on.
 
+## Website crawler for Pia (`pia-crawler/`)
+
+A Python package that crawls a website, cleans it into text chunks and searches them locally (BM25, plus optional on-device embeddings). No OpenAI or other paid API is needed. Set `PIA_SEARCH_URL` (and `PIA_SEARCH_KEY`) in the frontend so Pia also answers from the crawled pages. See [pia-crawler/README.md](pia-crawler/README.md).
+
+```bash
+pip install ./pia-crawler
+pia-crawler crawl https://picassist.in -o picassist.json
+pia-crawler serve picassist.json --port 8077 --api-key CHANGE_ME
+```
+
 ## Demo hosting
 
 Set `NEXT_PUBLIC_DEMO_MODE=true` on the frontend to run the website without the API: the contact form and signup then succeed without saving anything. Deploy `frontend/` to Vercel with that variable for a client demo.

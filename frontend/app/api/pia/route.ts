@@ -12,6 +12,25 @@ import { kbAsContext, localAnswer, retrieve, type PiaReply } from '@/lib/pia/eng
  */
 
 type Msg = { role: 'user' | 'assistant'; content: string };
+type Crawled = { url: string; title: string; heading: string; text: string; score: number };
+
+/** Asks the pia-crawler search API (PIA_SEARCH_URL) for matching website chunks. Never throws. */
+async function searchCrawled(q: string): Promise<Crawled[]> {
+  const base = process.env.PIA_SEARCH_URL;
+  if (!base) return [];
+  try {
+    const res = await fetch(`${base.replace(/\/$/, '')}/search?k=3&q=${encodeURIComponent(q)}`, {
+      headers: process.env.PIA_SEARCH_KEY ? { 'X-Api-Key': process.env.PIA_SEARCH_KEY } : {},
+      signal: AbortSignal.timeout(3000),
+      cache: 'no-store',
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data?.results) ? data.results.filter((r: Crawled) => r.score > 0) : [];
+  } catch {
+    return [];
+  }
+}
 
 const MODEL = process.env.PIA_MODEL || 'claude-haiku-5-5';
 
@@ -50,12 +69,26 @@ export async function POST(req: Request) {
   const local = localAnswer(last, previous);
 
   const key = process.env.ANTHROPIC_API_KEY;
+  // Crawled website pages, searched locally by the pia-crawler Python package (no OpenAI): see pia-crawler/README.md
+  const crawled = local.intent === 'question' && (key || !local.confident) ? await searchCrawled(last) : [];
+  if (!key && !local.confident && crawled.length) {
+    const top = crawled[0];
+    const snippet = top.text.length > 420 ? top.text.slice(0, 420).replace(/\s+\S*$/, '') + '…' : top.text;
+    return NextResponse.json({
+      ...local,
+      confident: true,
+      topic: null,
+      reply: `Here's what I found on our website${top.heading ? ` about **${top.heading}**` : ''}:\n${snippet}\n\n[Read more](${top.url})`,
+      suggestions: ['How does it work?', 'How much does it cost?', 'Talk to the team'],
+    } satisfies PiaReply);
+  }
   if (!key || local.intent !== 'question') return NextResponse.json(local);
 
   // RAG: retrieve the most relevant entries; the whole KB is small enough to include as backup context.
   const hits = retrieve(previous ? `${previous} ${last}` : last, 4);
   const focus = hits.map((h) => h.entry.id);
-  const context = `MOST RELEVANT:\n${kbAsContext(focus)}\n\nFULL KNOWLEDGE:\n${kbAsContext()}`;
+  const web = crawled.map((c) => `### ${c.title}${c.heading ? ` > ${c.heading}` : ''} (${c.url})\n${c.text}`).join('\n\n');
+  const context = `MOST RELEVANT:\n${kbAsContext(focus)}\n\nFULL KNOWLEDGE:\n${kbAsContext()}${web ? `\n\nFROM THE WEBSITE (lower priority than the knowledge above):\n${web}` : ''}`;
 
   try {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
@@ -93,5 +126,5 @@ export async function POST(req: Request) {
 }
 
 export function GET() {
-  return NextResponse.json({ ok: true, ai: !!process.env.ANTHROPIC_API_KEY, entries: KB.length });
+  return NextResponse.json({ ok: true, ai: !!process.env.ANTHROPIC_API_KEY, crawledSearch: !!process.env.PIA_SEARCH_URL, entries: KB.length });
 }
