@@ -5,7 +5,14 @@ export type ApiResult<T = unknown> =
   | { ok: true; data: T; message?: string }
   | { ok: false; error: string; fields?: Record<string, string[]> };
 
+/** Demo mode: no API needed. Forms succeed locally so the site can be shown on static hosting. */
+export const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
+
 export async function postJson<T = unknown>(path: string, body: unknown): Promise<ApiResult<T>> {
+  if (DEMO_MODE) {
+    await new Promise((r) => setTimeout(r, 700));
+    return { ok: true, data: {} as T, message: 'Demo mode: nothing was saved.' };
+  }
   try {
     const res = await fetch(`${API_URL}${path}`, {
       method: 'POST',

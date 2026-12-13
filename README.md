@@ -43,6 +43,10 @@ cp .env.example .env.local    # NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
 npm run dev                   # http://localhost:3000
 ```
 
+## Demo hosting
+
+Set `NEXT_PUBLIC_DEMO_MODE=true` on the frontend to run the website without the API: the contact form and signup then succeed without saving anything. Deploy `frontend/` to Vercel with that variable for a client demo.
+
 ## API
 
 All routes are under `/api/v1` and return JSON.
