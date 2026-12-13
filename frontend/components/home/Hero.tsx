@@ -13,7 +13,7 @@ export default function Hero() {
               <a href="#features" style={{ color: "#D6D9EE", textDecoration: "none" }}>Features</a>
               <a href="#industries" style={{ color: "#D6D9EE", textDecoration: "none" }}>Industries</a>
               <a href="#pricing" style={{ color: "#D6D9EE", textDecoration: "none" }}>Pricing</a>
-              <a href="#" style={{ color: "#D6D9EE", textDecoration: "none" }}>Log in</a>
+              <a href="/login" style={{ color: "#D6D9EE", textDecoration: "none" }}>Log in</a>
               <a href="/signup" style={{ background: "#F5A524", color: "#0B1028", textDecoration: "none", fontWeight: "700", padding: "12px 20px", borderRadius: "999px" }}>Start free trial</a>
             </div>
           </nav>

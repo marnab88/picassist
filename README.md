@@ -6,7 +6,7 @@ This repository holds the marketing website, the free-trial signup and the first
 
 | Folder | Stack | What it is |
 | --- | --- | --- |
-| `frontend/` | Next.js 15 (App Router), React 19, TypeScript | Home page and 5-step signup, built from the approved design |
+| `frontend/` | Next.js 15 (App Router), React 19, TypeScript | Home page, 5-step signup, login, forgot and reset password, built from the approved design |
 | `backend/` | Laravel 13, PHP 8.3, Sanctum | REST API: plans, contact enquiries, signup, login |
 | database | PostgreSQL 16 | Users, businesses, WhatsApp numbers, plans, subscriptions, enquiries |
 
@@ -47,6 +47,18 @@ npm run dev                   # http://localhost:3000
 
 Set `NEXT_PUBLIC_DEMO_MODE=true` on the frontend to run the website without the API: the contact form and signup then succeed without saving anything. Deploy `frontend/` to Vercel with that variable for a client demo.
 
+## Pages
+
+| Path | Page |
+| --- | --- |
+| `/` | Home page |
+| `/signup` | 5-step free-trial signup |
+| `/login` | Log in (email and password) |
+| `/forgot-password` | Request a reset link |
+| `/reset-password` | Set a new password from the emailed link |
+
+Password reset emails use Laravel's mailer. With `MAIL_MAILER=log` they are written to `storage/logs/laravel.log`; set SMTP details in `backend/.env` to send real email.
+
 ## API
 
 All routes are under `/api/v1` and return JSON.
@@ -57,6 +69,8 @@ All routes are under `/api/v1` and return JSON.
 | POST | `/enquiries` | none | Contact form (name, business_name, whatsapp, business_type, consent, ...) |
 | POST | `/auth/register` | none | Free-trial signup: creates the user, business, pending WhatsApp number and a 14-day trial |
 | POST | `/auth/login` | none | Returns a Sanctum token |
+| POST | `/auth/forgot-password` | none | Emails a reset link to `FRONTEND_URL/reset-password?token=...&email=...` |
+| POST | `/auth/reset-password` | none | token, email, password, password_confirmation; logs out all devices |
 | GET | `/auth/me` | Bearer token | The user and their businesses, plan and trial end |
 | POST | `/auth/logout` | Bearer token | Revokes the current token |
 
@@ -73,7 +87,7 @@ Simulated in the frontend for now, to be built next:
 - **Continue with Google** fills in a sample name and email. It needs Google OAuth.
 - The **live demo** and the industry and journey sections play scripted chats in the browser.
 
-Placeholders to replace before launch: `[YOUR NUMBER]`, `[YOUR EMAIL]` and `[YOUR OFFICE ADDRESS]` in the contact section of the home page.
+Contact details on the site: info@picassist.in, +91 79787 42766, +91 98612 14269.
 
 ## Brand
 
