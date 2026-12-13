@@ -81,7 +81,7 @@ const CHIP_TARGET: Record<string, string> = {
 export type Hit = { entry: KbEntry; score: number };
 
 /** Words that decide the topic even when other words (like an industry name) also match. */
-const BOOST: Record<string, string> = { time: 'setup-time', price: 'pricing', trial: 'trial', demo: 'demo', language: 'languages', hindi: 'languages', hinglish: 'languages', payment: 'payments', review: 'reviews' };
+const BOOST: Record<string, string> = { reminder: 'bookings', inbox: 'inbox', time: 'setup-time', price: 'pricing', trial: 'trial', demo: 'demo', language: 'languages', hindi: 'languages', hinglish: 'languages', payment: 'payments', review: 'reviews' };
 
 export function retrieve(query: string, limit = 4): Hit[] {
   const chip = CHIP_TARGET[query.trim().toLowerCase()];
