@@ -43,6 +43,17 @@ cp .env.example .env.local    # NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
 npm run dev                   # http://localhost:3000
 ```
 
+## Pia chat widget (Phase 1)
+
+Pia appears at the bottom right of every page. She greets visitors, explains PicAssist, answers questions, collects contact details and hands off to the team on WhatsApp.
+
+- Knowledge base: `frontend/lib/pia/kb.ts` (edit this to teach Pia new facts)
+- Retrieval and intents: `frontend/lib/pia/engine.ts`
+- API: `POST /api/pia` (Next.js route)
+- Widget: `frontend/components/pia/PiaWidget.tsx`
+
+Without an AI key Pia answers from the knowledge base by keyword retrieval. To let an AI model write natural answers from the same knowledge (RAG), set `ANTHROPIC_API_KEY` (and optionally `PIA_MODEL`) in Vercel's environment variables. `GET /api/pia` shows whether the AI is switched on.
+
 ## Demo hosting
 
 Set `NEXT_PUBLIC_DEMO_MODE=true` on the frontend to run the website without the API: the contact form and signup then succeed without saving anything. Deploy `frontend/` to Vercel with that variable for a client demo.
