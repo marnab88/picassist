@@ -22,7 +22,8 @@ class RegisterRequest extends FormRequest
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:160', 'unique:users,email'],
             'phone' => ['required', 'string', 'regex:/^[0-9]{10}$/'],
-            'password' => ['required', Password::min(8)->letters()->numbers()],
+            'password' => ['required_without:google_credential', 'nullable', Password::min(8)->letters()->numbers()],
+            'google_credential' => ['nullable', 'string', 'max:4096'],
 
             // Step 2: business
             'business_name' => ['required', 'string', 'max:160'],

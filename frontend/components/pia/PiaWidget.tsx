@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
 import Pia, { type Mood } from '../Pia';
 import RichText from './RichText';
@@ -25,7 +26,14 @@ function teamOffline(): boolean {
 
 const waLink = (text: string) => `https://wa.me/${CONTACT.whatsapp}?text=${encodeURIComponent(text)}`;
 
+/** The website chat. Not shown inside the dashboard. */
 export default function PiaWidget() {
+  const path = usePathname();
+  if (path?.startsWith('/dashboard')) return null;
+  return <PiaWidgetInner />;
+}
+
+function PiaWidgetInner() {
   const [open, setOpen] = useState(false);
   const [teaser, setTeaser] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);

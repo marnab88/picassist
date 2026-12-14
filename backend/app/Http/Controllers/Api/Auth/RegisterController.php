@@ -8,6 +8,9 @@ use App\Models\Business;
 use App\Models\Plan;
 use App\Models\User;
 use App\Support\Catalog;
+use App\Support\GoogleIdToken;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -17,12 +20,24 @@ class RegisterController extends Controller
     {
         $data = $request->validated();
 
-        [$user, $business] = DB::transaction(function () use ($data) {
+        // Signed up with Google: the verified Google account must match the email on the form.
+        $google = null;
+        if (! empty($data['google_credential'])) {
+            $google = GoogleIdToken::verify($data['google_credential']);
+            if (! $google || strcasecmp($google['email'], $data['email']) !== 0) {
+                throw ValidationException::withMessages(['email' => 'Google sign-in could not be verified. Please try again or use a password.']);
+            }
+        }
+
+        [$user, $business] = DB::transaction(function () use ($data, $google) {
             $user = User::create([
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'phone' => $data['phone'],
-                'password' => $data['password'],
+                'password' => $data['password'] ?? Str::password(32),
+                'google_id' => $google['sub'] ?? null,
+                'avatar_url' => $google['picture'] ?? null,
+                'email_verified_at' => $google ? now() : null,
             ]);
 
             $business = Business::create([

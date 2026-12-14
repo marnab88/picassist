@@ -3,6 +3,8 @@
 import { Fragment, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import Pia, { type Mood } from '../Pia';
 import { postJson } from '@/lib/api';
+import { saveSession, trialEnd } from '@/lib/session';
+import GoogleButton, { type GoogleProfile } from '../auth/GoogleButton';
 
 const SU_STEPS = [['Your account', 'Login details'], ['Your business', 'Name, industry, team'], ['WhatsApp number', 'Connect through Meta'], ['Teach Pia', 'Website, languages, hours'], ['Choose plan', 'Free for 14 days']];
 const SU_TIPS = [
@@ -36,7 +38,7 @@ type Values = {
 type TextKey = Exclude<keyof Values, 'terms'>;
 const TEXT_KEYS: TextKey[] = ['name', 'email', 'phone', 'pass', 'biz', 'city', 'otherInd', 'wa', 'site', 'open', 'close'];
 
-const dashboardUrl = process.env.NEXT_PUBLIC_DASHBOARD_URL || '#';
+const dashboardUrl = process.env.NEXT_PUBLIC_DASHBOARD_URL || '/dashboard';
 
 /** Five-step free-trial signup. Everything is sent to POST /api/v1/auth/register at the end. */
 export default function SignupWizard() {
@@ -50,6 +52,7 @@ export default function SignupWizard() {
   const [langList, setLangList] = useState<string[]>(['English', 'Hindi']);
   const [plan, setPlan] = useState('Growth');
   const [submitting, setSubmitting] = useState(false);
+  const [google, setGoogle] = useState<{ credential: string; profile: GoogleProfile } | null>(null);
   const [v, setV] = useState<Values>({ name: '', email: '', phone: '', pass: '', biz: '', city: '', otherInd: '', wa: '', site: '', open: '10:00', close: '20:00', terms: false });
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -63,7 +66,7 @@ export default function SignupWizard() {
       if (!v.name.trim()) return 'Please enter your name.';
       if (!/^\S+@\S+\.\S+$/.test(v.email)) return 'Please enter a valid email address.';
       if (v.phone.replace(/\D/g, '').length !== 10) return 'Please enter a 10-digit mobile number.';
-      if (v.pass.length < 8 || !/[0-9]/.test(v.pass) || !/[a-zA-Z]/.test(v.pass)) return 'Your password needs at least 8 characters, with letters and numbers.';
+      if (!google && (v.pass.length < 8 || !/[0-9]/.test(v.pass) || !/[a-zA-Z]/.test(v.pass))) return 'Your password needs at least 8 characters, with letters and numbers.';
     }
     if (n === 1) {
       if (!v.biz.trim()) return 'Please enter your business name.';
@@ -81,7 +84,8 @@ export default function SignupWizard() {
       name: v.name.trim(),
       email: v.email.trim(),
       phone: v.phone.replace(/\D/g, ''),
-      password: v.pass,
+      password: google ? null : v.pass,
+      google_credential: google?.credential ?? null,
       business_name: v.biz.trim(),
       city: v.city.trim() || null,
       industry: ind,
@@ -98,10 +102,15 @@ export default function SignupWizard() {
     });
     setSubmitting(false);
     if (res.ok) {
-      const token = (res.data as { token?: string } | undefined)?.token;
-      if (token) {
-        try { localStorage.setItem('picassist_token', token); } catch { /* storage blocked */ }
-      }
+      const data = res.data as { token?: string; business?: { trial_ends_at?: string } } | undefined;
+      saveSession({
+        name: v.name.trim(), email: v.email.trim(), phone: v.phone.replace(/\D/g, ''),
+        avatar: google?.profile.picture ?? null, viaGoogle: !!google,
+        business: v.biz.trim(), industry: ind, industryOther: ind === 'other' ? v.otherInd.trim() : null, city: v.city.trim() || null,
+        plan: plan.toLowerCase(), whatsapp: v.wa.replace(/\D/g, '') || null, whatsappConnected: conn === 'done',
+        website: v.site.trim() || null, languages: langList, opensAt: v.open || null, closesAt: v.close || null,
+        trialEndsAt: data?.business?.trial_ends_at || trialEnd(), token: data?.token,
+      });
       go(5);
     } else {
       fail(res.error);
@@ -146,8 +155,12 @@ export default function SignupWizard() {
   };
   const back = () => go(Math.max(0, step - 1));
   const skip = () => go(3);
-  // Placeholder until Google sign-in is wired up: prefill so the flow can be tried.
-  const google = () => setV((old) => ({ ...old, name: old.name || 'Priya Sharma', email: old.email || 'priya@example.com' }));
+  const onGoogle = (credential: string, profile: GoogleProfile) => {
+    setGoogle({ credential, profile });
+    setV((old) => ({ ...old, name: profile.name || old.name, email: profile.email, pass: '' }));
+    setErr('');
+  };
+  const dropGoogle = () => { setGoogle(null); setV((old) => ({ ...old, email: '' })); };
   const inds = SU_IND.map((x) => ({ name: x[0], icon: x[2], ic: ind === x[1] ? '#F5A524' : '#8C92B5', ...pick(ind === x[1]), pick: () => { setInd(x[1]); setErr(''); } }));
   const isOther = ind === 'other';
   const teams = SU_TEAM.map((x) => ({ name: x[0], ...chip(team === x[1]), pick: () => setTeam(x[1]) }));
@@ -217,13 +230,19 @@ export default function SignupWizard() {
             {show1 && (<>
               <form className="su-step" onSubmit={next} style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
                 <div><h2 style={{ margin: "0 0 6px", fontSize: "28px", fontWeight: "800", letterSpacing: "-0.02em" }}>Create your account</h2><p style={{ margin: "0", fontSize: "15px", color: "#B8BDD9" }}>This is how you'll log in to your PicAssist dashboard.</p></div>
-                <button type="button" onClick={google} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "10px", background: "#FFFFFF", color: "#0B1028", border: "none", borderRadius: "14px", padding: "14px", fontFamily: "inherit", fontSize: "15px", fontWeight: "700", cursor: "pointer" }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B1028" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M20 12.2c0 4.6-3.2 7.8-8 7.8a8 8 0 1 1 5.4-13.9"></path><path d="M12 12h8"></path></svg>Continue with Google</button>
-                <div style={{ display: "flex", alignItems: "center", gap: "12px", fontSize: "12.5px", color: "#6B7299" }}><span style={{ flex: "1", height: "1px", background: "#2B3463" }}></span>or with email<span style={{ flex: "1", height: "1px", background: "#2B3463" }}></span></div>
+                {google ? (
+                  <div style={{ display: "flex", alignItems: "center", gap: "12px", background: "rgba(52,211,153,0.1)", border: "1px solid #34D399", borderRadius: "14px", padding: "12px 14px" }}>
+                    {google.profile.picture ? <img src={google.profile.picture} alt="" width={36} height={36} referrerPolicy="no-referrer" style={{ borderRadius: "50%" }} /> : <span style={{ width: 36, height: 36, borderRadius: "50%", background: "#34D399", color: "#0B1028", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800 }}>{(google.profile.name || google.profile.email)[0].toUpperCase()}</span>}
+                    <span style={{ flex: 1, minWidth: 0, fontSize: "14px", lineHeight: 1.4 }}><strong style={{ display: "block" }}>Signed in with Google</strong><span style={{ color: "#B8BDD9", overflowWrap: "anywhere" }}>{google.profile.email}</span></span>
+                    <button type="button" onClick={dropGoogle} style={{ background: "none", border: "none", color: "#F5A524", fontFamily: "inherit", fontWeight: 700, fontSize: "13px", cursor: "pointer" }}>Change</button>
+                  </div>
+                ) : <GoogleButton onCredential={onGoogle} text="signup_with" />}
+                <div style={{ display: "flex", alignItems: "center", gap: "12px", fontSize: "12.5px", color: "#6B7299" }}><span style={{ flex: "1", height: "1px", background: "#2B3463" }}></span>{google ? "add your mobile number" : "or with email"}<span style={{ flex: "1", height: "1px", background: "#2B3463" }}></span></div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px" }}>
                   <label style={{ display: "flex", flexDirection: "column", gap: "7px", fontSize: "13.5px", fontWeight: "600", color: "#D6D9EE" }}>Full name<input className="su-in" type="text" value={v.name} onChange={set.name} placeholder="e.g. Priya Sharma" /></label>
-                  <label style={{ display: "flex", flexDirection: "column", gap: "7px", fontSize: "13.5px", fontWeight: "600", color: "#D6D9EE" }}>Work email<input className="su-in" type="email" value={v.email} onChange={set.email} placeholder="you@business.com" /></label>
+                  <label style={{ display: "flex", flexDirection: "column", gap: "7px", fontSize: "13.5px", fontWeight: "600", color: "#D6D9EE" }}>Work email<input className="su-in" type="email" value={v.email} onChange={set.email} readOnly={!!google} placeholder="you@business.com" /></label>
                   <label style={{ display: "flex", flexDirection: "column", gap: "7px", fontSize: "13.5px", fontWeight: "600", color: "#D6D9EE" }}>Mobile number<span style={{ display: "flex", gap: "8px" }}><span className="su-in" style={{ width: "auto", flex: "none", color: "#B8BDD9" }}>+91</span><input className="su-in" type="tel" value={v.phone} onChange={set.phone} placeholder="98xxx xxxxx" /></span></label>
-                  <label style={{ display: "flex", flexDirection: "column", gap: "7px", fontSize: "13.5px", fontWeight: "600", color: "#D6D9EE" }}>Password<input className="su-in" type="password" value={v.pass} onChange={set.pass} placeholder="At least 8 characters" /><span style={{ display: "flex", gap: "4px" }}><span style={{ flex: "1", height: "4px", borderRadius: "4px", background: pw.c1, transition: "background 0.3s" }}></span><span style={{ flex: "1", height: "4px", borderRadius: "4px", background: pw.c2, transition: "background 0.3s" }}></span><span style={{ flex: "1", height: "4px", borderRadius: "4px", background: pw.c3, transition: "background 0.3s" }}></span></span><span style={{ fontSize: "12px", fontWeight: "500", color: "#8C92B5" }}>{pw.label}</span></label>
+                  {!google && (<label style={{ display: "flex", flexDirection: "column", gap: "7px", fontSize: "13.5px", fontWeight: "600", color: "#D6D9EE" }}>Password<input className="su-in" type="password" value={v.pass} onChange={set.pass} placeholder="At least 8 characters" /><span style={{ display: "flex", gap: "4px" }}><span style={{ flex: "1", height: "4px", borderRadius: "4px", background: pw.c1, transition: "background 0.3s" }}></span><span style={{ flex: "1", height: "4px", borderRadius: "4px", background: pw.c2, transition: "background 0.3s" }}></span><span style={{ flex: "1", height: "4px", borderRadius: "4px", background: pw.c3, transition: "background 0.3s" }}></span></span><span style={{ fontSize: "12px", fontWeight: "500", color: "#8C92B5" }}>{pw.label}</span></label>)}
                 </div>
                 {err && (<><p className="su-shake" role="alert" style={{ margin: "0", fontSize: "14px", fontWeight: "600", color: "#FCA5A5" }}>{err}</p></>)}
                 <div style={{ display: "flex", justifyContent: "flex-end" }}><button type="submit" style={{ background: "#F5A524", color: "#0B1028", border: "none", borderRadius: "999px", padding: "15px 30px", fontFamily: "inherit", fontSize: "16px", fontWeight: "800", cursor: "pointer" }}>Continue</button></div>

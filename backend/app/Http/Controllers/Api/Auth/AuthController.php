@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Models\User;
+use App\Support\GoogleIdToken;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -20,6 +21,39 @@ class AuthController extends Controller
             throw ValidationException::withMessages([
                 'email' => 'These details do not match our records.',
             ]);
+        }
+
+        return response()->json([
+            'data' => [
+                'token' => $user->createToken('dashboard')->plainTextToken,
+                'user' => $user->only(['id', 'name', 'email', 'phone']),
+            ],
+        ]);
+    }
+
+    /** "Continue with Google" on the login page. Accounts are created through the signup wizard. */
+    public function google(Request $request): JsonResponse
+    {
+        $request->validate(['credential' => ['required', 'string', 'max:4096']]);
+        $google = GoogleIdToken::verify($request->string('credential'));
+
+        if (! $google) {
+            throw ValidationException::withMessages(['credential' => 'Google sign-in could not be verified. Please try again.']);
+        }
+
+        $user = User::where('google_id', $google['sub'])->first()
+            ?? User::where('email', $google['email'])->first();
+
+        if (! $user) {
+            return response()->json([
+                'message' => 'There is no PicAssist account for '.$google['email'].' yet. Start your free trial to create one.',
+                'code' => 'no_account',
+            ], 404);
+        }
+
+        if (! $user->google_id) {
+            // Google has verified this email, so it is safe to link the account.
+            $user->forceFill(['google_id' => $google['sub'], 'email_verified_at' => $user->email_verified_at ?? now()])->save();
         }
 
         return response()->json([
