@@ -17,11 +17,12 @@ class Business extends Model
     protected $fillable = [
         'owner_id', 'name', 'industry', 'industry_other', 'city', 'team_size',
         'website_url', 'languages', 'opens_at', 'closes_at', 'timezone', 'status',
+        'bot_template', 'bot_settings', 'order_seq',
     ];
 
     protected function casts(): array
     {
-        return ['languages' => 'array'];
+        return ['languages' => 'array', 'bot_settings' => 'array'];
     }
 
     /** Only the public ulid column is a ULID; the primary key stays numeric. */
@@ -43,6 +44,21 @@ class Business extends Model
     public function whatsappAccounts(): HasMany
     {
         return $this->hasMany(WhatsappAccount::class);
+    }
+
+    public function botServices(): HasMany
+    {
+        return $this->hasMany(BotService::class)->orderBy('sort');
+    }
+
+    public function botOrders(): HasMany
+    {
+        return $this->hasMany(BotOrder::class);
+    }
+
+    public function botCustomers(): HasMany
+    {
+        return $this->hasMany(BotCustomer::class);
     }
 
     public function subscription(): HasOne

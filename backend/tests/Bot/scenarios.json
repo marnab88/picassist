@@ -1,0 +1,1111 @@
+{
+ "shop": {
+  "settings": {
+   "name": "Sparkle Laundry",
+   "template": "laundry",
+   "address": "Shop 4, Main Road, Cuttack",
+   "mapsUrl": "https://maps.google.com/?q=Cuttack",
+   "hours": "8 am to 9 pm, Monday to Saturday",
+   "upiId": "sparklelaundry@upi",
+   "reviewUrl": "https://g.page/r/sparkle/review",
+   "ownerPhones": [
+    "919000000001"
+   ],
+   "riderPhones": [
+    "919000000002"
+   ],
+   "pickupSlots": [
+    "09:00-11:00",
+    "13:00-15:00",
+    "17:00-19:00"
+   ],
+   "closedDays": [
+    0
+   ],
+   "utcOffsetMinutes": 330,
+   "pickupEnabled": true,
+   "storeEnabled": true
+  },
+  "customers": [
+   {
+    "phone": "919811100002",
+    "name": "Priya Das",
+    "address": "Flat 2B, Lake View Apartments, Cuttack",
+    "lat": null,
+    "lng": null,
+    "state": "idle",
+    "ctx": {},
+    "lastOrderCode": "L1001",
+    "createdAt": "2026-11-20T05:00:00Z",
+    "lastInboundAt": "2026-12-08T05:00:00Z"
+   }
+  ],
+  "orders": [
+   {
+    "code": "L1001",
+    "phone": "919811100002",
+    "customerName": "Priya Das",
+    "serviceCode": "WASH_IRON",
+    "serviceName": "Wash & iron",
+    "unit": "kg",
+    "unitPrice": 60,
+    "fulfilment": "pickup",
+    "address": "Flat 2B, Lake View Apartments, Cuttack",
+    "slotLabel": "Mon, 5–7 pm",
+    "status": "delivered",
+    "amount": 240,
+    "createdAt": "2026-12-08T05:00:00Z",
+    "updatedAt": "2026-12-10T05:00:00Z",
+    "history": [
+     {
+      "status": "placed",
+      "at": "2026-12-08T05:00:00Z",
+      "by": "customer"
+     },
+     {
+      "status": "delivered",
+      "at": "2026-12-10T05:00:00Z",
+      "by": "owner"
+     }
+    ]
+   }
+  ],
+  "seq": 1001
+ },
+ "scenarios": [
+  {
+   "name": "New customer books a pickup and follows it to delivery",
+   "now": "2026-12-15T03:30:00Z",
+   "steps": [
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "Hi"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "Welcome to *Sparkle Laundry*",
+        "May I know your name?"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "Ramesh Kumar"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Nice to meet you, Ramesh!"
+       ],
+       "ids": [
+        "menu:book",
+        "menu:status",
+        "menu:prices"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "menu:book"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "list",
+       "contains": [
+        "Which service do you need?"
+       ],
+       "rows": [
+        "svc:IRON",
+        "svc:WASH_IRON",
+        "svc:WASH_FOLD",
+        "svc:DRY_CLEAN",
+        "svc:SHOE",
+        "svc:BLANKET"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "svc:WASH_IRON"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "*Wash & iron*: ₹60 per kg",
+        "How would you like to give us your clothes?"
+       ],
+       "ids": [
+        "ful:store",
+        "ful:pickup",
+        "menu:main"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "ful:pickup"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "pickup address"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "House 12, Gandhi Nagar, near Shiv temple"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "list",
+       "contains": [
+        "Got it!",
+        "When should our delivery person come"
+       ],
+       "rows": [
+        "slot:2026-12-15:13:00-15:00",
+        "slot:2026-12-15:17:00-19:00",
+        "slot:2026-12-16:09:00-11:00",
+        "slot:2026-12-16:13:00-15:00",
+        "slot:2026-12-16:17:00-19:00",
+        "slot:2026-12-17:09:00-11:00"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "slot:2026-12-15:13:00-15:00"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Pickup: Today, 1–3 pm",
+        "House 12, Gandhi Nagar"
+       ],
+       "ids": [
+        "confirm:yes",
+        "confirm:no"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "confirm:yes"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Order *#L1002* is confirmed!"
+       ],
+       "ids": [
+        "status:L1002",
+        "menu:book"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "New order",
+        "Ramesh Kumar",
+        "+91 98765 00001",
+        "Today, 1–3 pm"
+       ],
+       "ids": [
+        "o:L1002:picked_up",
+        "o:L1002:ready",
+        "o:L1002:cancelled"
+       ]
+      },
+      {
+       "to": "919000000002",
+       "type": "buttons",
+       "contains": [
+        "New pickup",
+        "maps.google.com"
+       ],
+       "ids": [
+        "o:L1002:picked_up"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000001",
+     "send": {
+      "type": "button",
+      "id": "o:L1002:picked_up"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "have been picked up"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "Updated #L1002",
+        "Status: *Picked up*"
+       ],
+       "ids": [
+        "o:L1002:in_process",
+        "o:L1002:ready"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000001",
+     "send": {
+      "type": "text",
+      "text": "L1002 ready 240"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "Good news, Ramesh!",
+        "is ready",
+        "₹240",
+        "sparklelaundry@upi"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "Status: *Ready*"
+       ],
+       "ids": [
+        "o:L1002:out_for_delivery"
+       ]
+      },
+      {
+       "to": "919000000002",
+       "type": "buttons",
+       "contains": [
+        "Ready to deliver"
+       ],
+       "ids": [
+        "o:L1002:out_for_delivery"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "status"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Status: *Ready*",
+        "✅ Picked up",
+        "⚪ Out for delivery",
+        "₹240"
+       ],
+       "ids": [
+        "menu:main",
+        "menu:book"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000002",
+     "send": {
+      "type": "button",
+      "id": "o:L1002:out_for_delivery"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "out for delivery"
+       ]
+      },
+      {
+       "to": "919000000002",
+       "type": "buttons",
+       "contains": [
+        "Updated #L1002"
+       ],
+       "ids": [
+        "o:L1002:delivered"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "now *Out for delivery*"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000002",
+     "send": {
+      "type": "text",
+      "text": "L1002 delivered"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "has been delivered",
+        "g.page/r/sparkle/review"
+       ]
+      },
+      {
+       "to": "919000000002",
+       "type": "text",
+       "contains": [
+        "Status: *Delivered*"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "now *Delivered*"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "hi"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Welcome back"
+       ],
+       "ids": [
+        "menu:book",
+        "menu:status",
+        "menu:repeat"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Returning customer repeats the last order",
+   "now": "2026-12-15T03:30:00Z",
+   "steps": [
+    {
+     "from": "919811100002",
+     "send": {
+      "type": "text",
+      "text": "hello"
+     },
+     "expect": [
+      {
+       "to": "919811100002",
+       "type": "buttons",
+       "contains": [
+        "Hi Priya! 👋 Welcome back"
+       ],
+       "ids": [
+        "menu:book",
+        "menu:status",
+        "menu:repeat"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919811100002",
+     "send": {
+      "type": "button",
+      "id": "menu:repeat"
+     },
+     "expect": [
+      {
+       "to": "919811100002",
+       "type": "list",
+       "contains": [
+        "Repeating your last order: *Wash & iron*",
+        "Lake View"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919811100002",
+     "send": {
+      "type": "button",
+      "id": "slot:2026-12-15:13:00-15:00"
+     },
+     "expect": [
+      {
+       "to": "919811100002",
+       "type": "buttons",
+       "contains": [
+        "Please confirm"
+       ],
+       "ids": [
+        "confirm:yes",
+        "confirm:no"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919811100002",
+     "send": {
+      "type": "text",
+      "text": "haan"
+     },
+     "expect": [
+      {
+       "to": "919811100002",
+       "type": "buttons",
+       "contains": [
+        "*#L1002* is confirmed"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "Priya Das"
+       ]
+      },
+      {
+       "to": "919000000002",
+       "type": "buttons",
+       "contains": [
+        "New pickup"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Store visit in Hinglish, then the customer cancels",
+   "now": "2026-12-15T03:30:00Z",
+   "steps": [
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "text",
+      "text": "Namaste"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "text",
+       "contains": [
+        "May I know your name?"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "text",
+      "text": "my name is anita"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "Nice to meet you, Anita!"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "text",
+      "text": "dry clean karna hai"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "*Dry cleaning*: ₹150 per piece"
+       ],
+       "ids": [
+        "ful:store",
+        "ful:pickup",
+        "menu:main"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "text",
+      "text": "I will visit the store myself"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "drop off your clothes at the store",
+        "Shop 4, Main Road"
+       ],
+       "ids": [
+        "confirm:yes",
+        "confirm:no"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "button",
+      "id": "confirm:yes"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "*#L1002* is confirmed"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "drop off at the store"
+       ],
+       "ids": [
+        "o:L1002:received",
+        "o:L1002:ready",
+        "o:L1002:cancelled"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "text",
+      "text": "mera order kaha hai"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "Status: *Order placed*"
+       ],
+       "ids": [
+        "cancel:L1002",
+        "menu:main"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "button",
+      "id": "cancel:L1002"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "*#L1002* is cancelled"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "Anita cancelled order #L1002"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Owner page updates a store order",
+   "now": "2026-12-15T03:30:00Z",
+   "steps": [
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "text",
+      "text": "hi"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "text",
+       "contains": [
+        "name"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "text",
+      "text": "Anita"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "Anita"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "button",
+      "id": "menu:book"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "list",
+       "contains": [
+        "Which service"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "button",
+      "id": "svc:IRON"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "Ironing"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "button",
+      "id": "ful:store"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "confirm"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "button",
+      "id": "confirm:yes"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "#L1002"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "New order"
+       ]
+      }
+     ]
+    },
+    {
+     "ownerUpdate": {
+      "code": "L1002",
+      "status": "received",
+      "amount": null
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "text",
+       "contains": [
+        "received your clothes"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "now *Received at store*"
+       ]
+      }
+     ]
+    },
+    {
+     "ownerUpdate": {
+      "code": "L1002",
+      "status": "ready",
+      "amount": 300
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "text",
+       "contains": [
+        "ready for collection",
+        "₹300",
+        "Shop 4, Main Road",
+        "8 am to 9 pm"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "now *Ready*"
+       ]
+      }
+     ]
+    },
+    {
+     "ownerUpdate": {
+      "code": "L1002",
+      "status": "received",
+      "amount": null
+     },
+     "expect": []
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "button",
+      "id": "cancel:L1002"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "can't be cancelled",
+        "already ready"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Questions Pia answers and hands over",
+   "now": "2026-12-15T03:30:00Z",
+   "steps": [
+    {
+     "from": "919811100002",
+     "send": {
+      "type": "text",
+      "text": "kitna rate hai"
+     },
+     "expect": [
+      {
+       "to": "919811100002",
+       "type": "buttons",
+       "contains": [
+        "*Sparkle Laundry price list*",
+        "Ironing: ₹10 per piece"
+       ],
+       "ids": [
+        "menu:book",
+        "menu:main"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919811100002",
+     "send": {
+      "type": "text",
+      "text": "what is your timing?"
+     },
+     "expect": [
+      {
+       "to": "919811100002",
+       "type": "buttons",
+       "contains": [
+        "We're open 8 am to 9 pm"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919811100002",
+     "send": {
+      "type": "text",
+      "text": "asdf qwerty"
+     },
+     "expect": [
+      {
+       "to": "919811100002",
+       "type": "buttons",
+       "contains": [
+        "didn't understand"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "Priya Das",
+        "reply 919811100002"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919811100002",
+     "send": {
+      "type": "text",
+      "text": "thank you"
+     },
+     "expect": [
+      {
+       "to": "919811100002",
+       "type": "buttons",
+       "contains": [
+        "You're welcome, Priya!"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919811100002",
+     "send": {
+      "type": "text",
+      "text": "status"
+     },
+     "expect": [
+      {
+       "to": "919811100002",
+       "type": "buttons",
+       "contains": [
+        "no open orders",
+        "*#L1001* is delivered"
+       ],
+       "ids": [
+        "menu:book",
+        "menu:prices"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Owner commands on WhatsApp",
+   "now": "2026-12-15T03:30:00Z",
+   "steps": [
+    {
+     "from": "919000000001",
+     "send": {
+      "type": "text",
+      "text": "hi"
+     },
+     "expect": [
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "Owner mode for *Sparkle Laundry*"
+       ],
+       "ids": [
+        "o:orders"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000001",
+     "send": {
+      "type": "text",
+      "text": "price iron 12"
+     },
+     "expect": [
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "Ironing is now ₹12 per piece"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919811100002",
+     "send": {
+      "type": "text",
+      "text": "price list please"
+     },
+     "expect": [
+      {
+       "to": "919811100002",
+       "type": "buttons",
+       "contains": [
+        "Ironing: ₹12 per piece"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000001",
+     "send": {
+      "type": "text",
+      "text": "reply 9811100002 Your blanket will be ready tomorrow"
+     },
+     "expect": [
+      {
+       "to": "919811100002",
+       "type": "text",
+       "contains": [
+        "Your blanket will be ready tomorrow",
+        "— Sparkle Laundry"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "Sent to +91 98111 00002"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000001",
+     "send": {
+      "type": "text",
+      "text": "L1001 ready"
+     },
+     "expect": [
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "already *Delivered*"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000001",
+     "send": {
+      "type": "text",
+      "text": "orders"
+     },
+     "expect": [
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "No open orders"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000001",
+     "send": {
+      "type": "text",
+      "text": "L9999"
+     },
+     "expect": [
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "L9999 not found"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

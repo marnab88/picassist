@@ -64,11 +64,39 @@ pia-crawler crawl https://picassist.in -o picassist.json
 pia-crawler serve picassist.json --port 8077 --api-key CHANGE_ME
 ```
 
+## WhatsApp ordering bot (for shops without a website)
+
+Customers of a small shop (the first template is a laundry) do everything on WhatsApp: say Hi, get recognised as new or returning, pick a service from a list with base prices, choose store visit or door pickup (address or shared location, then a time slot), confirm, track the status, cancel, or repeat the last order. The owner and delivery boy get every order on WhatsApp with one-tap buttons (Picked up, Mark ready with the bill, Out for delivery, Delivered), and each change is messaged to the customer, with the UPI ID and a Google review link.
+
+- **Try it:** `/demo/whatsapp` is a two-phone simulator (customer on the left, owner or delivery boy on the right). `/owner` is the mobile owner page. In demo mode both run in the browser and share data, so open them in two tabs.
+- **One engine, two languages.** `backend/app/Bot/Engine.php` runs the real WhatsApp webhook; `frontend/lib/bot/engine.ts` runs the simulator. Both are pure logic and must pass the same 47-step conversation tests in `backend/tests/Bot/scenarios.json`:
+
+  ```bash
+  php backend/tests/Bot/run-scenarios.php     # no Laravel needed
+  cd backend && php artisan test              # includes the same scenarios + webhook tests
+  ```
+- **Templates.** A business type is a JSON file (services, Hindi/Hinglish synonyms, status steps, customer messages) in `backend/resources/bot/templates/` with an identical copy in `frontend/lib/bot/templates/`. Grocery, salon and gym come next.
+- **Owner commands on WhatsApp:** `orders`, `L1002`, `L1002 ready 240`, `prices`, `price iron 12`, `reply 9876543210 message`, `help`. Delivery staff: `orders`, `L1002 picked`, `L1002 delivered`.
+
+### Going live with a real number
+
+1. In [Meta for Developers](https://developers.facebook.com/), create an app (type Business) and add the **WhatsApp** product. You get a free test number to try with up to 5 phones.
+2. Host the Laravel API with HTTPS, run `php artisan migrate`, then `php artisan db:seed --class=LaundryBotSeeder` to give a business the laundry price list.
+3. Set in `backend/.env`: `WHATSAPP_VERIFY_TOKEN` (any secret you choose), `WHATSAPP_APP_SECRET` (App settings → Basic), and for a pilot shop `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN` (a permanent System User token) and `WHATSAPP_BUSINESS_ID`.
+4. WhatsApp → Configuration → Callback URL `https://<api-host>/api/v1/whatsapp/webhook`, Verify token = `WHATSAPP_VERIFY_TOKEN`, and subscribe to the **messages** field.
+5. In WhatsApp Manager, create a **Utility** template named `order_update` (English) with the body `Update from {{1}}: {{2}}`. Pia uses it for updates sent more than 24 hours after the customer's last message (for example "Ready" two days later), which WhatsApp only allows as a template. Meta charges a small fee per template message.
+6. In the shop's settings (owner page → Shop), add the owner's and delivery boy's WhatsApp numbers, address, hours, UPI ID and review link.
+7. Set `NEXT_PUBLIC_DEMO_MODE=false` and `NEXT_PUBLIC_API_URL` on the frontend so `/owner` uses the real API (log in first).
+
+A shop's number must not stay on the WhatsApp Business app at the same time, unless it is set up through Meta's coexistence flow. To onboard many shops self-serve later, PicSoftware needs Meta Tech Provider approval (Embedded Signup); each shop then gets a `whatsapp_accounts` row instead of the pilot env vars.
+
 ## Demo hosting
 
 Set `NEXT_PUBLIC_DEMO_MODE=true` on the frontend to run the website without the API: the contact form and signup then succeed without saving anything. Deploy `frontend/` to Vercel with that variable for a client demo.
 
 ## Pages
+
+- `/demo/whatsapp`: WhatsApp ordering bot simulator · `/owner`: mobile owner page
 
 | Path | Page |
 | --- | --- |

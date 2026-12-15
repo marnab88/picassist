@@ -13,6 +13,7 @@ export default function Hero() {
               <a href="#features" style={{ color: "#D6D9EE", textDecoration: "none" }}>Features</a>
               <a href="#industries" style={{ color: "#D6D9EE", textDecoration: "none" }}>Industries</a>
               <a href="#pricing" style={{ color: "#D6D9EE", textDecoration: "none" }}>Pricing</a>
+              <a href="/demo/whatsapp" style={{ color: "#F5A524", textDecoration: "none", fontWeight: "700" }}>Try the bot</a>
               <a href="/login" style={{ color: "#D6D9EE", textDecoration: "none" }}>Log in</a>
               <a href="/signup" style={{ background: "#F5A524", color: "#0B1028", textDecoration: "none", fontWeight: "700", padding: "12px 20px", borderRadius: "999px" }}>Start free trial</a>
             </div>
@@ -25,7 +26,7 @@ export default function Hero() {
               <p style={{ margin: "0", fontSize: "19px", lineHeight: "1.6", color: "#B8BDD9", maxWidth: "540px" }}>PicAssist puts Pia, an AI receptionist, on your own WhatsApp number. She answers questions, books appointments, collects payments and asks for Google reviews, 24x7.</p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "14px" }}>
                 <a href="/signup" style={{ background: "#F5A524", color: "#0B1028", textDecoration: "none", fontWeight: "700", fontSize: "16px", padding: "16px 26px", borderRadius: "999px" }}>Start 14-day free trial</a>
-                <a href="#features" style={{ border: "1.5px solid #3A4478", color: "#FFFFFF", textDecoration: "none", fontWeight: "600", fontSize: "16px", padding: "16px 26px", borderRadius: "999px" }}>Chat with Pia on WhatsApp</a>
+                <a href="/demo/whatsapp" style={{ border: "1.5px solid #3A4478", color: "#FFFFFF", textDecoration: "none", fontWeight: "600", fontSize: "16px", padding: "16px 26px", borderRadius: "999px" }}>Try the WhatsApp demo</a>
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "20px", fontSize: "14px", color: "#B8BDD9" }}>
                 <span>No card needed</span><span style={{ color: "#3A4478" }}>|</span><span>Live in about 30 minutes</span><span style={{ color: "#3A4478" }}>|</span><span>Keep your WhatsApp Business app</span>

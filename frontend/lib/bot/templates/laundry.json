@@ -1,0 +1,65 @@
+{
+  "key": "laundry",
+  "name": "Laundry",
+  "orderPrefix": "L",
+  "itemsWord": "clothes",
+  "intro": "I can book ironing, washing and dry cleaning, arrange a pickup from your door, and tell you when your clothes are ready.",
+  "priceNote": "These are base prices. The final bill is made after we count your clothes at the store.",
+  "fulfilment": {
+    "store": { "enabled": true, "button": "I'll visit the store", "summary": "You'll drop off your clothes at the store" },
+    "pickup": { "enabled": true, "button": "Pickup from my door", "summary": "Pickup from your door" }
+  },
+  "fulfilmentQuestion": "How would you like to give us your clothes?",
+  "services": [
+    { "code": "IRON", "name": "Ironing", "unit": "piece", "price": 10, "description": "Steam press", "synonyms": ["iron", "ironing", "press", "istri", "istari", "steam"] },
+    { "code": "WASH_IRON", "name": "Wash & iron", "unit": "kg", "price": 60, "description": "Washed, dried and pressed", "synonyms": ["wash and iron", "wash & iron", "wash iron", "dhulai", "dhona", "dhulai press"] },
+    { "code": "WASH_FOLD", "name": "Wash & fold", "unit": "kg", "price": 45, "description": "Washed, dried and folded", "synonyms": ["wash and fold", "wash & fold", "fold", "wash only", "washing"] },
+    { "code": "DRY_CLEAN", "name": "Dry cleaning", "unit": "piece", "price": 150, "description": "Suits, sarees, jackets", "synonyms": ["dry clean", "dryclean", "dry cleaning", "drycleaning", "suit", "saree", "sari", "blazer", "jacket"] },
+    { "code": "SHOE", "name": "Shoe cleaning", "unit": "pair", "price": 199, "description": "Sports and canvas shoes", "synonyms": ["shoe", "shoes", "sneaker", "sneakers", "joota", "juta"] },
+    { "code": "BLANKET", "name": "Blankets & curtains", "unit": "piece", "price": 180, "description": "Blankets, quilts, curtains", "synonyms": ["blanket", "curtain", "curtains", "quilt", "razai", "rajai", "kambal", "bedsheet"] }
+  ],
+  "pipelines": {
+    "pickup": ["placed", "picked_up", "in_process", "ready", "out_for_delivery", "delivered"],
+    "store": ["placed", "received", "in_process", "ready", "collected"]
+  },
+  "statusLabels": {
+    "placed": "Order placed",
+    "picked_up": "Picked up",
+    "received": "Received at store",
+    "in_process": "Washing / ironing",
+    "ready": "Ready",
+    "out_for_delivery": "Out for delivery",
+    "delivered": "Delivered",
+    "collected": "Collected",
+    "cancelled": "Cancelled"
+  },
+  "ownerActions": {
+    "picked_up": "Picked up",
+    "received": "Received",
+    "in_process": "Start work",
+    "ready": "Mark ready",
+    "out_for_delivery": "Out for delivery",
+    "delivered": "Delivered",
+    "collected": "Collected"
+  },
+  "statusWords": {
+    "picked": "picked_up", "pickedup": "picked_up", "picked_up": "picked_up", "pickup": "picked_up",
+    "received": "received", "recd": "received",
+    "process": "in_process", "processing": "in_process", "washing": "in_process", "working": "in_process", "start": "in_process", "in_process": "in_process",
+    "ready": "ready",
+    "out": "out_for_delivery", "delivery": "out_for_delivery", "out_for_delivery": "out_for_delivery",
+    "delivered": "delivered", "collected": "collected", "done": "done",
+    "cancel": "cancelled", "cancelled": "cancelled"
+  },
+  "customerUpdates": {
+    "picked_up": "🛵 Your clothes for order *#{code}* have been picked up. We'll message you when they're ready.",
+    "received": "🏪 We've received your clothes for order *#{code}*. We'll message you when they're ready.",
+    "in_process": "🧼 Work has started on order *#{code}*.",
+    "ready_store": "✅ Good news, {name}! Order *#{code}* is ready for collection.{amount}\n📍 {address}\n🕘 {hours}",
+    "ready_pickup": "✅ Good news, {name}! Order *#{code}* is ready. We'll deliver it soon.{amount}",
+    "out_for_delivery": "🛵 Order *#{code}* is out for delivery and will reach you soon.{amount}",
+    "delivered": "🎉 Order *#{code}* has been delivered. Thank you for choosing {shop}!{review}",
+    "collected": "🎉 Thank you for collecting order *#{code}*. See you again at {shop}!{review}",
+    "cancelled": "❌ Order *#{code}* has been cancelled by the shop. Please call us if you have any questions."
+  }
+}

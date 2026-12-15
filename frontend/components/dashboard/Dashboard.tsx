@@ -148,6 +148,8 @@ export default function Dashboard() {
           ))}
         </nav>
 
+        <a href="/owner" className="db-navbtn" style={{ textDecoration: 'none', border: `1px solid ${C.line}` }}><Icon name="wa" size={18} />WhatsApp orders</a>
+
         <div className="db-plan" style={{ marginTop: 'auto', background: 'linear-gradient(160deg, rgba(245,165,36,0.18), rgba(14,159,110,0.12))', border: `1px solid ${C.line}`, borderRadius: 18, padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <span style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.12em', color: C.saffron }}>{plan.name.toUpperCase()} · FREE TRIAL</span>
           <strong style={{ fontSize: 15 }}>{left} {left === 1 ? 'day' : 'days'} left</strong>
