@@ -1,0 +1,172 @@
+{
+  "key": "gym",
+  "name": "Gym",
+  "emoji": "🏋️",
+  "orderPrefix": "M",
+  "itemsWord": "visit",
+  "orderWord": "booking",
+  "intro": "I can book a free trial session, tell you about membership plans, and remind you when your membership is due.",
+  "priceNote": "Plans include all equipment and a fitness check. A trainer confirms everything at your visit.",
+  "bookButton": "Book a visit",
+  "bookWords": "book|join|trial|membership|plan|visit|workout|gym|fitness|yoga|zumba|trainer",
+  "cart": false,
+  "fulfilment": {
+    "store": {
+      "enabled": true,
+      "button": "Visit the gym",
+      "summary": "Visit at the gym",
+      "label": "Visit",
+      "ownerLine": "At the gym"
+    },
+    "pickup": {
+      "enabled": false,
+      "button": "Online session",
+      "summary": "Online session",
+      "label": "Online",
+      "ownerLine": "Online"
+    }
+  },
+  "fulfilmentQuestion": "How would you like to start?",
+  "slotFor": [
+    "store"
+  ],
+  "slotQuestion": {
+    "store": "When would you like to come in?",
+    "pickup": "When should we start?"
+  },
+  "addressPrompt": "Please send your address.",
+  "services": [
+    {
+      "code": "TRIAL",
+      "name": "Free trial session",
+      "unit": "",
+      "price": 0,
+      "description": "One day, with a trainer",
+      "synonyms": [
+        "trial",
+        "free trial",
+        "demo",
+        "try"
+      ]
+    },
+    {
+      "code": "MONTHLY",
+      "name": "Monthly membership",
+      "unit": "month",
+      "price": 1200,
+      "description": "All equipment",
+      "synonyms": [
+        "monthly",
+        "month",
+        "1 month",
+        "mahina"
+      ]
+    },
+    {
+      "code": "QUARTERLY",
+      "name": "Quarterly membership",
+      "unit": "3 months",
+      "price": 3000,
+      "description": "Save ₹600",
+      "synonyms": [
+        "quarterly",
+        "3 month",
+        "three month",
+        "3 months"
+      ]
+    },
+    {
+      "code": "YEARLY",
+      "name": "Yearly membership",
+      "unit": "year",
+      "price": 9999,
+      "description": "Best value",
+      "synonyms": [
+        "yearly",
+        "annual",
+        "1 year",
+        "saal"
+      ]
+    },
+    {
+      "code": "PT",
+      "name": "Personal training",
+      "unit": "month",
+      "price": 4000,
+      "description": "12 one-on-one sessions",
+      "synonyms": [
+        "personal training",
+        "personal trainer",
+        "pt",
+        "trainer"
+      ]
+    },
+    {
+      "code": "YOGA",
+      "name": "Yoga batch",
+      "unit": "month",
+      "price": 1000,
+      "description": "Morning, 6 days a week",
+      "synonyms": [
+        "yoga"
+      ]
+    },
+    {
+      "code": "ZUMBA",
+      "name": "Zumba batch",
+      "unit": "month",
+      "price": 1000,
+      "description": "Evening, 3 days a week",
+      "synonyms": [
+        "zumba",
+        "dance"
+      ]
+    }
+  ],
+  "pipelines": {
+    "store": [
+      "placed",
+      "confirmed",
+      "completed"
+    ],
+    "pickup": [
+      "placed",
+      "confirmed",
+      "completed"
+    ]
+  },
+  "statusLabels": {
+    "placed": "Booking received",
+    "confirmed": "Confirmed",
+    "completed": "Joined",
+    "cancelled": "Cancelled"
+  },
+  "ownerActions": {
+    "confirmed": "Confirm",
+    "completed": "Joined"
+  },
+  "statusWords": {
+    "confirm": "confirmed",
+    "confirmed": "confirmed",
+    "ok": "confirmed",
+    "joined": "completed",
+    "join": "completed",
+    "done": "completed",
+    "completed": "completed",
+    "cancel": "cancelled",
+    "cancelled": "cancelled"
+  },
+  "billAt": "completed",
+  "shortcut": null,
+  "amountOn": [
+    "completed"
+  ],
+  "riderSteps": [],
+  "riderNotices": {},
+  "staffLabel": "Trainer",
+  "customerUpdates": {
+    "confirmed_store": "✅ {name}, your visit *#{code}* is confirmed for *{slot}*. Our trainer will meet you at {shop}.\n📍 {address}\nBring sports shoes and a water bottle 💧",
+    "completed": "💪 Welcome to {shop}, {name}! Booking *#{code}* is complete.{amount}{review}",
+    "cancelled": "❌ Booking *#{code}* has been cancelled by the gym. Please call us to choose another time."
+  }
+}

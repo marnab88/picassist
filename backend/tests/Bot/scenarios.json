@@ -1,77 +1,4 @@
 {
- "shop": {
-  "settings": {
-   "name": "Sparkle Laundry",
-   "template": "laundry",
-   "address": "Shop 4, Main Road, Cuttack",
-   "mapsUrl": "https://maps.google.com/?q=Cuttack",
-   "hours": "8 am to 9 pm, Monday to Saturday",
-   "upiId": "sparklelaundry@upi",
-   "reviewUrl": "https://g.page/r/sparkle/review",
-   "ownerPhones": [
-    "919000000001"
-   ],
-   "riderPhones": [
-    "919000000002"
-   ],
-   "pickupSlots": [
-    "09:00-11:00",
-    "13:00-15:00",
-    "17:00-19:00"
-   ],
-   "closedDays": [
-    0
-   ],
-   "utcOffsetMinutes": 330,
-   "pickupEnabled": true,
-   "storeEnabled": true
-  },
-  "customers": [
-   {
-    "phone": "919811100002",
-    "name": "Priya Das",
-    "address": "Flat 2B, Lake View Apartments, Cuttack",
-    "lat": null,
-    "lng": null,
-    "state": "idle",
-    "ctx": {},
-    "lastOrderCode": "L1001",
-    "createdAt": "2026-11-20T05:00:00Z",
-    "lastInboundAt": "2026-12-08T05:00:00Z"
-   }
-  ],
-  "orders": [
-   {
-    "code": "L1001",
-    "phone": "919811100002",
-    "customerName": "Priya Das",
-    "serviceCode": "WASH_IRON",
-    "serviceName": "Wash & iron",
-    "unit": "kg",
-    "unitPrice": 60,
-    "fulfilment": "pickup",
-    "address": "Flat 2B, Lake View Apartments, Cuttack",
-    "slotLabel": "Mon, 5–7 pm",
-    "status": "delivered",
-    "amount": 240,
-    "createdAt": "2026-12-08T05:00:00Z",
-    "updatedAt": "2026-12-10T05:00:00Z",
-    "history": [
-     {
-      "status": "placed",
-      "at": "2026-12-08T05:00:00Z",
-      "by": "customer"
-     },
-     {
-      "status": "delivered",
-      "at": "2026-12-10T05:00:00Z",
-      "by": "owner"
-     }
-    ]
-   }
-  ],
-  "seq": 1001
- },
  "scenarios": [
   {
    "name": "New customer books a pickup and follows it to delivery",
@@ -444,7 +371,8 @@
       }
      ]
     }
-   ]
+   ],
+   "template": "laundry"
   },
   {
    "name": "Returning customer repeats the last order",
@@ -538,7 +466,8 @@
       }
      ]
     }
-   ]
+   ],
+   "template": "laundry"
   },
   {
    "name": "Store visit in Hinglish, then the customer cancels",
@@ -689,7 +618,8 @@
       }
      ]
     }
-   ]
+   ],
+   "template": "laundry"
   },
   {
    "name": "Owner page updates a store order",
@@ -872,7 +802,8 @@
       }
      ]
     }
-   ]
+   ],
+   "template": "laundry"
   },
   {
    "name": "Questions Pia answers and hands over",
@@ -976,7 +907,8 @@
       }
      ]
     }
-   ]
+   ],
+   "template": "laundry"
   },
   {
    "name": "Owner commands on WhatsApp",
@@ -1105,7 +1037,1728 @@
       }
      ]
     }
+   ],
+   "template": "laundry"
+  },
+  {
+   "name": "Grocery: typed shopping list, cart, home delivery",
+   "template": "grocery",
+   "now": "2026-12-15T03:30:00Z",
+   "steps": [
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "Hi"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "Welcome to *Fresh Basket Kirana*",
+        "May I know your name?"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "Ramesh"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Nice to meet you, Ramesh!"
+       ],
+       "ids": [
+        "menu:book",
+        "menu:status",
+        "menu:prices"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "2 kg rice, 1 atta and 3 milk"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Added 3 items",
+        "Basmati rice × 2 kg: ₹220",
+        "Atta (5 kg) × 1 pack: ₹265",
+        "Milk (500 ml) × 3 packet: ₹90",
+        "Total: ₹575"
+       ],
+       "ids": [
+        "cart:more",
+        "cart:checkout",
+        "cart:clear"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "cart:more"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "list",
+       "contains": [
+        "3 items in your cart"
+       ],
+       "rows": [
+        "svc:ATTA",
+        "svc:RICE",
+        "svc:DAL",
+        "svc:SUGAR",
+        "svc:OIL",
+        "svc:MILK",
+        "svc:EGGS",
+        "svc:BREAD",
+        "svc:TEA",
+        "svc:SOAP"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "svc:EGGS"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "list",
+       "contains": [
+        "*Eggs*: ₹84 per dozen",
+        "How many (dozen)?"
+       ],
+       "rows": [
+        "qty:1",
+        "qty:2",
+        "qty:3",
+        "qty:4",
+        "qty:5",
+        "qty:10"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "qty:2"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Added 2 dozen Eggs",
+        "Total: ₹743"
+       ],
+       "ids": [
+        "cart:more",
+        "cart:checkout",
+        "cart:clear"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "checkout"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Your order: 4 items, ₹743",
+        "How would you like to get your order?"
+       ],
+       "ids": [
+        "ful:store",
+        "ful:pickup",
+        "menu:main"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "ful:pickup"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "delivery address"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "location",
+      "lat": 20.46,
+      "lng": 85.88,
+      "name": "Near Badambadi Bus Stand",
+      "address": "Link Road, Cuttack"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "list",
+       "contains": [
+        "When should we deliver your order?"
+       ],
+       "rows": [
+        "slot:2026-12-15:12:00-14:00",
+        "slot:2026-12-15:18:00-20:00",
+        "slot:2026-12-16:08:00-10:00",
+        "slot:2026-12-16:12:00-14:00",
+        "slot:2026-12-16:18:00-20:00",
+        "slot:2026-12-17:08:00-10:00"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "slot:2026-12-15:12:00-14:00"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Please confirm your order",
+        "Delivery: Today, 12–2 pm",
+        "Near Badambadi Bus Stand"
+       ],
+       "ids": [
+        "confirm:yes",
+        "confirm:no"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "confirm:yes"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Order *#G1002* is confirmed!",
+        "Total: ₹743"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "New order",
+        "4 items · ₹743",
+        "• Eggs × 2 dozen"
+       ],
+       "ids": [
+        "o:G1002:packed",
+        "o:G1002:cancelled"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000001",
+     "send": {
+      "type": "button",
+      "id": "o:G1002:packed"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "packed and will be out for delivery",
+        "₹743",
+        "freshbasket@upi"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "Status: *Packed*"
+       ],
+       "ids": [
+        "o:G1002:out_for_delivery"
+       ]
+      },
+      {
+       "to": "919000000002",
+       "type": "buttons",
+       "contains": [
+        "Ready to deliver",
+        "maps.google.com"
+       ],
+       "ids": [
+        "o:G1002:out_for_delivery"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000002",
+     "send": {
+      "type": "button",
+      "id": "o:G1002:out_for_delivery"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "out for delivery",
+        "₹743"
+       ]
+      },
+      {
+       "to": "919000000002",
+       "type": "buttons",
+       "contains": [
+        "Updated #G1002"
+       ],
+       "ids": [
+        "o:G1002:delivered"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "now *Out for delivery*"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000002",
+     "send": {
+      "type": "text",
+      "text": "G1002 delivered"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "has been delivered",
+        "Fresh Basket Kirana",
+        "g.page/r/grocery/review"
+       ]
+      },
+      {
+       "to": "919000000002",
+       "type": "text",
+       "contains": [
+        "Status: *Delivered*"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "now *Delivered*"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Grocery: returning customer repeats the last basket",
+   "template": "grocery",
+   "now": "2026-12-15T03:30:00Z",
+   "steps": [
+    {
+     "from": "919811100002",
+     "send": {
+      "type": "text",
+      "text": "hi"
+     },
+     "expect": [
+      {
+       "to": "919811100002",
+       "type": "buttons",
+       "contains": [
+        "Welcome back to *Fresh Basket Kirana*"
+       ],
+       "ids": [
+        "menu:book",
+        "menu:status",
+        "menu:repeat"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919811100002",
+     "send": {
+      "type": "button",
+      "id": "menu:repeat"
+     },
+     "expect": [
+      {
+       "to": "919811100002",
+       "type": "list",
+       "contains": [
+        "Repeating your last order: *3 items, ₹469*",
+        "Lake View"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919811100002",
+     "send": {
+      "type": "button",
+      "id": "slot:2026-12-15:18:00-20:00"
+     },
+     "expect": [
+      {
+       "to": "919811100002",
+       "type": "buttons",
+       "contains": [
+        "Atta (5 kg) × 1 pack: ₹265",
+        "Milk (500 ml) × 4 packet: ₹120",
+        "Delivery: Today, 6–8 pm"
+       ],
+       "ids": [
+        "confirm:yes",
+        "confirm:no"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919811100002",
+     "send": {
+      "type": "text",
+      "text": "yes"
+     },
+     "expect": [
+      {
+       "to": "919811100002",
+       "type": "buttons",
+       "contains": [
+        "*#G1002* is confirmed"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "Priya Das",
+        "3 items · ₹469"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Vegetables: Hindi list, collect from the stall",
+   "template": "vegetables",
+   "now": "2026-12-15T03:30:00Z",
+   "steps": [
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "text",
+      "text": "Namaste"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "text",
+       "contains": [
+        "Green Leaf Sabzi",
+        "May I know your name?"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "text",
+      "text": "Sunita"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "Nice to meet you, Sunita!"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "text",
+      "text": "2 kg tamatar, 1 kg pyaz, 2 palak"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "Added 3 items",
+        "Tomato × 2 kg: ₹80",
+        "Onion × 1 kg: ₹35",
+        "Spinach × 2 bunch: ₹40",
+        "Total: ₹155"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "text",
+      "text": "aur 1 kg aloo"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "Added 1 item",
+        "Potato × 1 kg: ₹30",
+        "Total: ₹185"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "text",
+      "text": "done"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "Your order: 4 items, ₹185"
+       ],
+       "ids": [
+        "ful:store",
+        "ful:pickup",
+        "menu:main"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "text",
+      "text": "I will collect from shop"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "You'll collect from the shop",
+        "Stall 7, Chhatra Bazaar"
+       ],
+       "ids": [
+        "confirm:yes",
+        "confirm:no"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "text",
+      "text": "ok"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "*#V1002* is confirmed"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "Customer will collect from the shop"
+       ],
+       "ids": [
+        "o:V1002:packed",
+        "o:V1002:cancelled"
+       ]
+      }
+     ]
+    },
+    {
+     "ownerUpdate": {
+      "code": "V1002",
+      "status": "packed",
+      "amount": null
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "text",
+       "contains": [
+        "packed and ready to collect",
+        "₹185",
+        "Stall 7"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "now *Packed*"
+       ]
+      }
+     ]
+    },
+    {
+     "ownerUpdate": {
+      "code": "V1002",
+      "status": "collected",
+      "amount": null
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "text",
+       "contains": [
+        "Thank you for collecting order *#V1002*"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "now *Collected*"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Salon: appointment at the salon with the bill at the end",
+   "template": "salon",
+   "now": "2026-12-15T03:30:00Z",
+   "steps": [
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "hi"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "Glow Unisex Salon"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "Kavya"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Kavya"
+       ],
+       "ids": [
+        "menu:book",
+        "menu:status",
+        "menu:prices"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "facial karwana hai"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "*Facial*: ₹800 (Cleanup and glow facial)."
+       ],
+       "ids": [
+        "ful:store",
+        "ful:pickup",
+        "menu:main"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "ful:store"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "list",
+       "contains": [
+        "Which time suits you?"
+       ],
+       "rows": [
+        "slot:2026-12-15:10:00-11:00",
+        "slot:2026-12-15:11:00-12:00",
+        "slot:2026-12-15:12:00-13:00",
+        "slot:2026-12-15:15:00-16:00",
+        "slot:2026-12-15:17:00-18:00",
+        "slot:2026-12-15:19:00-20:00"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "slot:2026-12-15:17:00-18:00"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Please confirm your booking",
+        "Appointment at the salon",
+        "Appointment: Today, 5–6 pm"
+       ],
+       "ids": [
+        "confirm:yes",
+        "confirm:no"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "confirm:yes"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Booking *#S1002* is confirmed!"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "New booking",
+        "At the salon",
+        "Today, 5–6 pm"
+       ],
+       "ids": [
+        "o:S1002:confirmed",
+        "o:S1002:cancelled"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000001",
+     "send": {
+      "type": "button",
+      "id": "o:S1002:confirmed"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "appointment *#S1002* is confirmed for *Today, 5–6 pm*"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "Status: *Confirmed*"
+       ],
+       "ids": [
+        "o:S1002:completed",
+        "o:S1002:cancelled"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000001",
+     "send": {
+      "type": "button",
+      "id": "o:S1002:completed"
+     },
+     "expect": [
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "final bill for *#S1002*",
+        "completed message"
+       ],
+       "ids": [
+        "o:S1002:skip"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000001",
+     "send": {
+      "type": "text",
+      "text": "900"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "Thank you for visiting Glow Unisex Salon, Kavya!",
+        "₹900",
+        "review"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "Status: *Completed* · ₹900"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "status"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "*#S1002* is completed"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Salon: home service with the stylist",
+   "template": "salon",
+   "now": "2026-12-15T03:30:00Z",
+   "steps": [
+    {
+     "from": "919876500003",
+     "send": {
+      "type": "text",
+      "text": "hi"
+     },
+     "expect": [
+      {
+       "to": "919876500003",
+       "type": "text",
+       "contains": [
+        "name"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500003",
+     "send": {
+      "type": "text",
+      "text": "Meena"
+     },
+     "expect": [
+      {
+       "to": "919876500003",
+       "type": "buttons",
+       "contains": [
+        "Meena"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500003",
+     "send": {
+      "type": "button",
+      "id": "menu:book"
+     },
+     "expect": [
+      {
+       "to": "919876500003",
+       "type": "list",
+       "contains": [
+        "Which service do you need?"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500003",
+     "send": {
+      "type": "button",
+      "id": "svc:HAIR_SPA"
+     },
+     "expect": [
+      {
+       "to": "919876500003",
+       "type": "buttons",
+       "contains": [
+        "Hair spa"
+       ],
+       "ids": [
+        "ful:store",
+        "ful:pickup",
+        "menu:main"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500003",
+     "send": {
+      "type": "button",
+      "id": "ful:pickup"
+     },
+     "expect": [
+      {
+       "to": "919876500003",
+       "type": "text",
+       "contains": [
+        "address for the home visit"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500003",
+     "send": {
+      "type": "text",
+      "text": "House 5, Ring Road, Cuttack"
+     },
+     "expect": [
+      {
+       "to": "919876500003",
+       "type": "list",
+       "contains": [
+        "When should our stylist come?"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500003",
+     "send": {
+      "type": "button",
+      "id": "slot:2026-12-15:15:00-16:00"
+     },
+     "expect": [
+      {
+       "to": "919876500003",
+       "type": "buttons",
+       "contains": [
+        "Home visit: Today, 3–4 pm",
+        "House 5, Ring Road"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500003",
+     "send": {
+      "type": "button",
+      "id": "confirm:yes"
+     },
+     "expect": [
+      {
+       "to": "919876500003",
+       "type": "buttons",
+       "contains": [
+        "#S1002"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "Home visit: Today, 3–4 pm"
+       ],
+       "ids": [
+        "o:S1002:confirmed",
+        "o:S1002:cancelled"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000001",
+     "send": {
+      "type": "button",
+      "id": "o:S1002:confirmed"
+     },
+     "expect": [
+      {
+       "to": "919876500003",
+       "type": "text",
+       "contains": [
+        "home visit *#S1002* is confirmed"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "Confirmed"
+       ],
+       "ids": [
+        "o:S1002:on_the_way",
+        "o:S1002:cancelled"
+       ]
+      },
+      {
+       "to": "919000000002",
+       "type": "buttons",
+       "contains": [
+        "Home visit confirmed"
+       ],
+       "ids": [
+        "o:S1002:on_the_way"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000002",
+     "send": {
+      "type": "button",
+      "id": "o:S1002:on_the_way"
+     },
+     "expect": [
+      {
+       "to": "919876500003",
+       "type": "text",
+       "contains": [
+        "stylist is on the way"
+       ]
+      },
+      {
+       "to": "919000000002",
+       "type": "buttons",
+       "contains": [
+        "Stylist on the way"
+       ],
+       "ids": [
+        "o:S1002:completed"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "now *Stylist on the way*"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000002",
+     "send": {
+      "type": "text",
+      "text": "S1002 done"
+     },
+     "expect": [
+      {
+       "to": "919876500003",
+       "type": "text",
+       "contains": [
+        "Thank you for visiting Glow Unisex Salon, Meena!"
+       ]
+      },
+      {
+       "to": "919000000002",
+       "type": "text",
+       "contains": [
+        "Status: *Completed*"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "now *Completed*"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Gym: free trial visit, then joining",
+   "template": "gym",
+   "now": "2026-12-15T03:30:00Z",
+   "steps": [
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "Hi"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "Iron Core Fitness",
+        "free trial"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "Arjun"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Arjun"
+       ],
+       "ids": [
+        "menu:book",
+        "menu:status",
+        "menu:prices"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "kitna fees hai"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Free trial session: Free",
+        "Monthly membership: ₹1,200 per month"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "free trial chahiye"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "list",
+       "contains": [
+        "*Free trial session*: Free",
+        "When would you like to come in?"
+       ],
+       "rows": [
+        "slot:2026-12-15:17:00-18:00",
+        "slot:2026-12-15:18:00-19:00",
+        "slot:2026-12-15:19:00-20:00",
+        "slot:2026-12-16:06:00-07:00",
+        "slot:2026-12-16:07:00-08:00",
+        "slot:2026-12-16:08:00-09:00"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "slot:2026-12-15:17:00-18:00"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Visit at the gym",
+        "Visit: Today, 5–6 pm"
+       ],
+       "ids": [
+        "confirm:yes",
+        "confirm:no"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "yes"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Booking *#M1002* is confirmed"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "New booking",
+        "Free trial session (Free)"
+       ],
+       "ids": [
+        "o:M1002:confirmed",
+        "o:M1002:cancelled"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000001",
+     "send": {
+      "type": "text",
+      "text": "M1002 confirm"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "visit *#M1002* is confirmed for *Today, 5–6 pm*",
+        "sports shoes"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "Confirmed"
+       ],
+       "ids": [
+        "o:M1002:completed",
+        "o:M1002:cancelled"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000001",
+     "send": {
+      "type": "text",
+      "text": "M1002 joined 1200"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "Welcome to Iron Core Fitness, Arjun!",
+        "₹1,200"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "Status: *Joined* · ₹1,200"
+       ]
+      }
+     ]
+    }
    ]
   }
- ]
+ ],
+ "shops": {
+  "laundry": {
+   "settings": {
+    "name": "Sparkle Laundry",
+    "template": "laundry",
+    "address": "Shop 4, Main Road, Cuttack",
+    "mapsUrl": "https://maps.google.com/?q=Cuttack",
+    "hours": "8 am to 9 pm, Monday to Saturday",
+    "upiId": "sparklelaundry@upi",
+    "reviewUrl": "https://g.page/r/sparkle/review",
+    "ownerPhones": [
+     "919000000001"
+    ],
+    "riderPhones": [
+     "919000000002"
+    ],
+    "pickupSlots": [
+     "09:00-11:00",
+     "13:00-15:00",
+     "17:00-19:00"
+    ],
+    "closedDays": [
+     0
+    ],
+    "utcOffsetMinutes": 330,
+    "pickupEnabled": true,
+    "storeEnabled": true
+   },
+   "customers": [
+    {
+     "phone": "919811100002",
+     "name": "Priya Das",
+     "address": "Flat 2B, Lake View Apartments, Cuttack",
+     "lat": null,
+     "lng": null,
+     "state": "idle",
+     "ctx": {},
+     "lastOrderCode": "L1001",
+     "createdAt": "2026-11-20T05:00:00Z",
+     "lastInboundAt": "2026-12-08T05:00:00Z"
+    }
+   ],
+   "orders": [
+    {
+     "code": "L1001",
+     "phone": "919811100002",
+     "customerName": "Priya Das",
+     "serviceCode": "WASH_IRON",
+     "serviceName": "Wash & iron",
+     "unit": "kg",
+     "unitPrice": 60,
+     "fulfilment": "pickup",
+     "address": "Flat 2B, Lake View Apartments, Cuttack",
+     "slotLabel": "Mon, 5–7 pm",
+     "status": "delivered",
+     "amount": 240,
+     "createdAt": "2026-12-08T05:00:00Z",
+     "updatedAt": "2026-12-10T05:00:00Z",
+     "history": [
+      {
+       "status": "placed",
+       "at": "2026-12-08T05:00:00Z",
+       "by": "customer"
+      },
+      {
+       "status": "delivered",
+       "at": "2026-12-10T05:00:00Z",
+       "by": "owner"
+      }
+     ]
+    }
+   ],
+   "seq": 1001
+  },
+  "grocery": {
+   "settings": {
+    "name": "Fresh Basket Kirana",
+    "template": "grocery",
+    "address": "Plot 12, Link Road, Cuttack",
+    "mapsUrl": "https://maps.google.com/?q=Cuttack",
+    "hours": "7 am to 10 pm, every day",
+    "upiId": "freshbasket@upi",
+    "reviewUrl": "https://g.page/r/grocery/review",
+    "ownerPhones": [
+     "919000000001"
+    ],
+    "riderPhones": [
+     "919000000002"
+    ],
+    "pickupSlots": [
+     "08:00-10:00",
+     "12:00-14:00",
+     "18:00-20:00"
+    ],
+    "closedDays": [],
+    "utcOffsetMinutes": 330,
+    "pickupEnabled": true,
+    "storeEnabled": true
+   },
+   "customers": [
+    {
+     "phone": "919811100002",
+     "name": "Priya Das",
+     "address": "Flat 2B, Lake View Apartments, Cuttack",
+     "lat": null,
+     "lng": null,
+     "state": "idle",
+     "ctx": {},
+     "lastOrderCode": "G1001",
+     "createdAt": "2026-11-20T05:00:00Z",
+     "lastInboundAt": "2026-12-08T05:00:00Z"
+    }
+   ],
+   "orders": [
+    {
+     "code": "G1001",
+     "phone": "919811100002",
+     "customerName": "Priya Das",
+     "serviceCode": "CART",
+     "serviceName": "Atta (5 kg) × 1, Milk (500 ml) × 4, Eggs × 1",
+     "unit": "",
+     "unitPrice": 469,
+     "fulfilment": "pickup",
+     "address": "Flat 2B, Lake View Apartments, Cuttack",
+     "slotLabel": "Mon, 6–8 pm",
+     "status": "delivered",
+     "amount": 469,
+     "createdAt": "2026-12-08T05:00:00Z",
+     "updatedAt": "2026-12-10T05:00:00Z",
+     "history": [
+      {
+       "status": "placed",
+       "at": "2026-12-08T05:00:00Z",
+       "by": "customer"
+      },
+      {
+       "status": "delivered",
+       "at": "2026-12-10T05:00:00Z",
+       "by": "owner"
+      }
+     ],
+     "items": [
+      {
+       "code": "ATTA",
+       "name": "Atta (5 kg)",
+       "unit": "pack",
+       "price": 265,
+       "qty": 1
+      },
+      {
+       "code": "MILK",
+       "name": "Milk (500 ml)",
+       "unit": "packet",
+       "price": 30,
+       "qty": 4
+      },
+      {
+       "code": "EGGS",
+       "name": "Eggs",
+       "unit": "dozen",
+       "price": 84,
+       "qty": 1
+      }
+     ]
+    }
+   ],
+   "seq": 1001
+  },
+  "vegetables": {
+   "settings": {
+    "name": "Green Leaf Sabzi",
+    "template": "vegetables",
+    "address": "Stall 7, Chhatra Bazaar, Cuttack",
+    "mapsUrl": "https://maps.google.com/?q=Cuttack",
+    "hours": "6 am to 9 pm, every day",
+    "upiId": "greenleaf@upi",
+    "reviewUrl": "https://g.page/r/vegetables/review",
+    "ownerPhones": [
+     "919000000001"
+    ],
+    "riderPhones": [
+     "919000000002"
+    ],
+    "pickupSlots": [
+     "07:00-09:00",
+     "11:00-13:00",
+     "17:00-19:00"
+    ],
+    "closedDays": [],
+    "utcOffsetMinutes": 330,
+    "pickupEnabled": true,
+    "storeEnabled": true
+   },
+   "customers": [
+    {
+     "phone": "919811100002",
+     "name": "Priya Das",
+     "address": "Flat 2B, Lake View Apartments, Cuttack",
+     "lat": null,
+     "lng": null,
+     "state": "idle",
+     "ctx": {},
+     "lastOrderCode": "V1001",
+     "createdAt": "2026-11-20T05:00:00Z",
+     "lastInboundAt": "2026-12-08T05:00:00Z"
+    }
+   ],
+   "orders": [
+    {
+     "code": "V1001",
+     "phone": "919811100002",
+     "customerName": "Priya Das",
+     "serviceCode": "CART",
+     "serviceName": "Tomato × 2",
+     "unit": "",
+     "unitPrice": 80,
+     "fulfilment": "pickup",
+     "address": "Flat 2B, Lake View Apartments, Cuttack",
+     "slotLabel": "Mon, 6–8 pm",
+     "status": "delivered",
+     "amount": 80,
+     "createdAt": "2026-12-08T05:00:00Z",
+     "updatedAt": "2026-12-10T05:00:00Z",
+     "history": [
+      {
+       "status": "placed",
+       "at": "2026-12-08T05:00:00Z",
+       "by": "customer"
+      },
+      {
+       "status": "delivered",
+       "at": "2026-12-10T05:00:00Z",
+       "by": "owner"
+      }
+     ],
+     "items": [
+      {
+       "code": "TOMATO",
+       "name": "Tomato",
+       "unit": "kg",
+       "price": 40,
+       "qty": 2
+      }
+     ]
+    }
+   ],
+   "seq": 1001
+  },
+  "salon": {
+   "settings": {
+    "name": "Glow Unisex Salon",
+    "template": "salon",
+    "address": "1st floor, City Centre Mall, Cuttack",
+    "mapsUrl": "https://maps.google.com/?q=Cuttack",
+    "hours": "10 am to 8 pm, Tuesday to Sunday",
+    "upiId": "glowsalon@upi",
+    "reviewUrl": "https://g.page/r/salon/review",
+    "ownerPhones": [
+     "919000000001"
+    ],
+    "riderPhones": [
+     "919000000002"
+    ],
+    "pickupSlots": [
+     "10:00-11:00",
+     "11:00-12:00",
+     "12:00-13:00",
+     "15:00-16:00",
+     "17:00-18:00",
+     "19:00-20:00"
+    ],
+    "closedDays": [
+     1
+    ],
+    "utcOffsetMinutes": 330,
+    "pickupEnabled": true,
+    "storeEnabled": true
+   },
+   "customers": [
+    {
+     "phone": "919811100002",
+     "name": "Priya Das",
+     "address": "Flat 2B, Lake View Apartments, Cuttack",
+     "lat": null,
+     "lng": null,
+     "state": "idle",
+     "ctx": {},
+     "lastOrderCode": "S1001",
+     "createdAt": "2026-11-20T05:00:00Z",
+     "lastInboundAt": "2026-12-08T05:00:00Z"
+    }
+   ],
+   "orders": [
+    {
+     "code": "S1001",
+     "phone": "919811100002",
+     "customerName": "Priya Das",
+     "serviceCode": "HAIRCUT_W",
+     "serviceName": "Haircut (women)",
+     "unit": "",
+     "unitPrice": 500,
+     "fulfilment": "store",
+     "address": null,
+     "slotLabel": "Mon, 6–8 pm",
+     "status": "completed",
+     "amount": 500,
+     "createdAt": "2026-12-08T05:00:00Z",
+     "updatedAt": "2026-12-10T05:00:00Z",
+     "history": [
+      {
+       "status": "placed",
+       "at": "2026-12-08T05:00:00Z",
+       "by": "customer"
+      },
+      {
+       "status": "completed",
+       "at": "2026-12-10T05:00:00Z",
+       "by": "owner"
+      }
+     ]
+    }
+   ],
+   "seq": 1001
+  },
+  "gym": {
+   "settings": {
+    "name": "Iron Core Fitness",
+    "template": "gym",
+    "address": "2nd floor, Bajrakabati Road, Cuttack",
+    "mapsUrl": "https://maps.google.com/?q=Cuttack",
+    "hours": "5:30 am to 10 pm, Monday to Saturday",
+    "upiId": "ironcore@upi",
+    "reviewUrl": "https://g.page/r/gym/review",
+    "ownerPhones": [
+     "919000000001"
+    ],
+    "riderPhones": [],
+    "pickupSlots": [
+     "06:00-07:00",
+     "07:00-08:00",
+     "08:00-09:00",
+     "17:00-18:00",
+     "18:00-19:00",
+     "19:00-20:00"
+    ],
+    "closedDays": [
+     0
+    ],
+    "utcOffsetMinutes": 330,
+    "pickupEnabled": true,
+    "storeEnabled": true
+   },
+   "customers": [
+    {
+     "phone": "919811100002",
+     "name": "Priya Das",
+     "address": "Flat 2B, Lake View Apartments, Cuttack",
+     "lat": null,
+     "lng": null,
+     "state": "idle",
+     "ctx": {},
+     "lastOrderCode": "M1001",
+     "createdAt": "2026-11-20T05:00:00Z",
+     "lastInboundAt": "2026-12-08T05:00:00Z"
+    }
+   ],
+   "orders": [
+    {
+     "code": "M1001",
+     "phone": "919811100002",
+     "customerName": "Priya Das",
+     "serviceCode": "TRIAL",
+     "serviceName": "Free trial session",
+     "unit": "",
+     "unitPrice": 0,
+     "fulfilment": "store",
+     "address": null,
+     "slotLabel": "Mon, 6–8 pm",
+     "status": "completed",
+     "amount": 0,
+     "createdAt": "2026-12-08T05:00:00Z",
+     "updatedAt": "2026-12-10T05:00:00Z",
+     "history": [
+      {
+       "status": "placed",
+       "at": "2026-12-08T05:00:00Z",
+       "by": "customer"
+      },
+      {
+       "status": "completed",
+       "at": "2026-12-10T05:00:00Z",
+       "by": "owner"
+      }
+     ]
+    }
+   ],
+   "seq": 1001
+  }
+ }
 }

@@ -3,16 +3,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Pia from '../Pia';
 import { C, Icon, Label, btn, input } from '../dashboard/ui';
-import { displayPhone, nextStatuses } from '@/lib/bot/engine';
+import { displayPhone, isFinal, nextStatuses, priceText } from '@/lib/bot/engine';
+import { BIZ } from './BizIcons';
 import { shopBackend, type ShopState } from '@/lib/bot/shop';
 import { TEMPLATES } from '@/lib/bot/store';
 import type { Order, Service, ShopSettings } from '@/lib/bot/types';
 
 type Tab = 'orders' | 'prices' | 'customers' | 'shop';
-const DONE = ['delivered', 'collected', 'cancelled'];
 const STATUS_COL: Record<string, string> = {
-  placed: '#F5A524', picked_up: '#60A5FA', received: '#60A5FA', in_process: '#C084FC', ready: '#34D399',
-  out_for_delivery: '#22D3EE', delivered: '#8C92B5', collected: '#8C92B5', cancelled: '#F87171',
+  placed: '#F5A524', picked_up: '#60A5FA', received: '#60A5FA', confirmed: '#60A5FA', in_process: '#C084FC', packed: '#C084FC',
+  ready: '#34D399', on_the_way: '#22D3EE', out_for_delivery: '#22D3EE', delivered: '#8C92B5', collected: '#8C92B5', completed: '#8C92B5', cancelled: '#F87171',
 };
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -51,22 +51,24 @@ export default function OwnerApp() {
     return <div className="page-dark" style={{ minHeight: '100vh', background: C.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div className="su-float"><Pia mood="thinking" size={110} /></div></div>;
   }
 
-  const open = state.orders.filter((o) => !DONE.includes(o.status));
+  const open = state.orders.filter((o) => !isFinal(o.status));
+  const tplKey = (state.settings.template in BIZ ? state.settings.template : 'laundry') as keyof typeof BIZ;
+  const Biz = BIZ[tplKey];
 
   return (
     <div className="page-dark owner-app" style={{ minHeight: '100vh', background: C.bg, color: C.text, fontFamily: "var(--font-jakarta), 'Plus Jakarta Sans', system-ui, sans-serif" }}>
       <header style={{ position: 'sticky', top: 0, zIndex: 10, background: 'rgba(13,19,48,0.95)', borderBottom: `1px solid ${C.line}`, padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span style={{ width: 40, height: 40, borderRadius: 12, background: 'rgba(245,165,36,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>🧺</span>
+        <span style={{ width: 44, height: 44, borderRadius: 14, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: `0 0 0 3px ${Biz.color}55` }}><Biz.Icon size={36} /></span>
         <span style={{ flex: 1, minWidth: 0, lineHeight: 1.3 }}>
           <strong style={{ display: 'block', fontSize: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{state.settings.name}</strong>
           <span style={{ fontSize: 12.5, color: C.dim }}>{open.length} open {open.length === 1 ? 'order' : 'orders'} · {backend.demo ? 'demo shop' : state.connected ? 'WhatsApp connected' : 'WhatsApp not connected'}</span>
         </span>
-        {backend.demo && <a href="/demo/whatsapp" target="_blank" rel="noopener" style={{ ...btn('soft'), padding: '8px 12px', fontSize: 12.5 }}>Simulator ↗</a>}
+        {backend.demo && <a href={`/demo/whatsapp?shop=${tplKey}`} target="_blank" rel="noopener" style={{ ...btn('soft'), padding: '8px 12px', fontSize: 12.5 }}>Simulator ↗</a>}
       </header>
 
       {backend.demo && (
         <div style={{ margin: '14px 16px 0', fontSize: 13, color: C.soft, background: 'rgba(245,165,36,0.1)', border: '1px solid rgba(245,165,36,0.4)', borderRadius: 14, padding: '10px 14px', lineHeight: 1.5 }}>
-          Demo shop: changes stay in this browser. Open the <a href="/demo/whatsapp" target="_blank" rel="noopener" style={{ color: C.saffron, fontWeight: 700 }}>WhatsApp simulator</a> in another tab to place orders as a customer and see your updates arrive.
+          Demo shop: changes stay in this browser. Open the <a href={`/demo/whatsapp?shop=${tplKey}`} target="_blank" rel="noopener" style={{ color: C.saffron, fontWeight: 700 }}>WhatsApp simulator</a> in another tab to place orders as a customer and see your updates arrive.
         </div>
       )}
 
@@ -100,7 +102,7 @@ type SectionProps = { state: ShopState; act: (fn: () => Promise<void>, msg: stri
 
 function Orders({ state, act, backend }: SectionProps) {
   const [filter, setFilter] = useState<'open' | 'done' | 'all'>('open');
-  const list = state.orders.filter((o) => filter === 'all' || (filter === 'open' ? !DONE.includes(o.status) : DONE.includes(o.status)));
+  const list = state.orders.filter((o) => filter === 'all' || (filter === 'open' ? !isFinal(o.status) : isFinal(o.status)));
   return (
     <>
       <div style={{ display: 'flex', gap: 8 }}>
@@ -132,10 +134,11 @@ function OrderCard({ o, state, act, backend }: { o: Order } & SectionProps) {
   const pipe = tpl.pipelines[o.fulfilment];
   const idx = pipe.indexOf(o.status);
 
+  const billStep = tpl.billAt && o.amount === null ? tpl.billAt : null;
   const go = (status: string) => {
-    if (status === 'ready' && !askAmount) { setAskAmount(true); return; }
-    const n = status === 'ready' && amount.trim() ? Math.round(Number(amount)) : null;
-    if (status === 'ready' && amount.trim() && !(n && n > 0)) return;
+    if (status === billStep && !askAmount) { setAskAmount(true); return; }
+    const n = status === billStep && amount.trim() ? Math.round(Number(amount)) : null;
+    if (status === billStep && amount.trim() && !(n && n > 0)) return;
     setAskAmount(false);
     act(() => backend.setStatus(o.code, status, n), `#${o.code}: ${tpl.statusLabels[status]}. Customer told on WhatsApp.`);
   };
@@ -150,17 +153,24 @@ function OrderCard({ o, state, act, backend }: { o: Order } & SectionProps) {
       </div>
 
       <div style={{ display: 'grid', gap: 6, fontSize: 14 }}>
-        <span><strong>{o.serviceName}</strong> <span style={{ color: C.dim }}>· {rupees(o.unitPrice)} per {o.unit}</span>{o.amount !== null && <strong style={{ color: C.mint }}> · Bill {rupees(o.amount)}</strong>}</span>
+        {o.items ? (
+          <span style={{ display: 'grid', gap: 3 }}>
+            {o.items.map((i) => <span key={i.code}>• {i.name} × {i.qty}{i.unit ? ` ${i.unit}` : ''} <span style={{ color: C.dim }}>· {rupees(i.price * i.qty)}</span></span>)}
+            <strong style={{ color: C.mint }}>Total {rupees(o.unitPrice)}</strong>
+          </span>
+        ) : (
+          <span><strong>{o.serviceName}</strong> <span style={{ color: C.dim }}>· {priceText(o.unitPrice, o.unit)}</span>{o.amount !== null && <strong style={{ color: C.mint }}> · Bill {rupees(o.amount)}</strong>}</span>
+        )}
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           👤 {o.customerName}
           <a href={`tel:+${o.phone}`} style={{ color: C.saffron, textDecoration: 'none' }}>{displayPhone(o.phone)}</a>
         </span>
         {o.fulfilment === 'pickup' ? (
           <>
-            <span>🛵 Pickup: {o.slotLabel || 'not set'}</span>
+            <span>🛵 {tpl.fulfilment.pickup.label}: {o.slotLabel || 'not set'}</span>
             <a href={`https://maps.google.com/?q=${encodeURIComponent(o.address || '')}`} target="_blank" rel="noopener noreferrer" style={{ color: C.soft }}>📍 {o.address}</a>
           </>
-        ) : <span>🏪 Customer drops off at the store</span>}
+        ) : <span>🏪 {tpl.fulfilment.store.ownerLine}{o.slotLabel ? ` · 🗓 ${o.slotLabel}` : ''}</span>}
       </div>
 
       {o.status !== 'cancelled' && (
@@ -171,10 +181,10 @@ function OrderCard({ o, state, act, backend }: { o: Order } & SectionProps) {
 
       {askAmount && (
         <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-          <Label text="Final bill (₹), sent with the ready message">
+          <Label text={`Final bill (₹), sent with the ${(tpl.statusLabels[billStep || ''] || 'update').toLowerCase()} message`}>
             <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ''))} inputMode="numeric" placeholder="e.g. 240" autoFocus style={{ ...input, width: 180 }} />
           </Label>
-          <button type="button" onClick={() => go('ready')} style={btn('primary')}>{amount ? 'Mark ready' : 'Ready, no amount'}</button>
+          <button type="button" onClick={() => go(billStep || '')} style={btn('primary')}>{amount ? (tpl.ownerActions[billStep || ''] || 'Save') : 'Continue without amount'}</button>
           <button type="button" onClick={() => setAskAmount(false)} style={btn('ghost')}>Back</button>
         </div>
       )}
@@ -267,6 +277,7 @@ function Customers({ state }: SectionProps) {
 }
 
 function Shop({ state, act, backend }: SectionProps) {
+  const tpl = TEMPLATES[state.settings.template] || TEMPLATES.laundry;
   const [s, setS] = useState<ShopSettings>(state.settings);
   const [slot, setSlot] = useState({ from: '09:00', to: '11:00' });
   const set = (patch: Partial<ShopSettings>) => setS({ ...s, ...patch });
@@ -280,15 +291,15 @@ function Shop({ state, act, backend }: SectionProps) {
       <Label text="UPI ID (sent with the bill)"><input value={s.upiId || ''} onChange={(e) => set({ upiId: e.target.value })} placeholder="yourshop@upi" style={input} /></Label>
       <Label text="Google review link (sent after delivery)"><input value={s.reviewUrl || ''} onChange={(e) => set({ reviewUrl: e.target.value })} placeholder="https://g.page/r/…/review" style={input} /></Label>
       <Label text="Owner WhatsApp numbers (get every new order)"><input value={s.ownerPhones.map((p) => p.slice(-10)).join(', ')} onChange={(e) => set({ ownerPhones: phones(e.target.value) })} placeholder="9876543210" style={input} /></Label>
-      <Label text="Delivery boy WhatsApp numbers (get pickups)"><input value={s.riderPhones.map((p) => p.slice(-10)).join(', ')} onChange={(e) => set({ riderPhones: phones(e.target.value) })} placeholder="9876543211" style={input} /></Label>
+      <Label text={`${tpl.staffLabel} WhatsApp numbers`}><input value={s.riderPhones.map((p) => p.slice(-10)).join(', ')} onChange={(e) => set({ riderPhones: phones(e.target.value) })} placeholder="9876543211" style={input} /></Label>
 
       <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap' }}>
-        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, cursor: 'pointer' }}><input type="checkbox" checked={s.storeEnabled} onChange={(e) => set({ storeEnabled: e.target.checked })} /> Customers can visit the store</label>
-        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, cursor: 'pointer' }}><input type="checkbox" checked={s.pickupEnabled} onChange={(e) => set({ pickupEnabled: e.target.checked })} /> Door pickup</label>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, cursor: 'pointer' }}><input type="checkbox" checked={s.storeEnabled} onChange={(e) => set({ storeEnabled: e.target.checked })} /> {tpl.fulfilment.store.button}</label>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14, cursor: 'pointer' }}><input type="checkbox" checked={s.pickupEnabled} disabled={!tpl.fulfilment.pickup.enabled} onChange={(e) => set({ pickupEnabled: e.target.checked })} /> {tpl.fulfilment.pickup.button}</label>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <span style={{ fontSize: 13, fontWeight: 700, color: C.soft }}>Pickup time slots</span>
+        <span style={{ fontSize: 13, fontWeight: 700, color: C.soft }}>Time slots customers can pick</span>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {s.pickupSlots.map((p) => (
             <span key={p} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(255,255,255,0.06)', border: `1px solid ${C.line}`, borderRadius: 999, padding: '6px 8px 6px 12px', fontSize: 13.5 }}>
@@ -306,7 +317,7 @@ function Shop({ state, act, backend }: SectionProps) {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <span style={{ fontSize: 13, fontWeight: 700, color: C.soft }}>Closed on (no pickups)</span>
+        <span style={{ fontSize: 13, fontWeight: 700, color: C.soft }}>Closed on (no slots offered)</span>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {DAYS.map((d, i) => {
             const on = s.closedDays.includes(i);

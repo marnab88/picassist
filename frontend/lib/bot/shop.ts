@@ -19,9 +19,12 @@ export interface ShopBackend {
   subscribe(cb: () => void): () => void;
 }
 
+let started = false;
+
 const demoBackend: ShopBackend = {
   demo: true,
   async load() {
+    if (!started) { demo.init(); started = true; }
     const d = demo.load();
     const staff = [...d.settings.ownerPhones, ...d.settings.riderPhones];
     const orders = Object.values(d.orders).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));

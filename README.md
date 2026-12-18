@@ -66,16 +66,16 @@ pia-crawler serve picassist.json --port 8077 --api-key CHANGE_ME
 
 ## WhatsApp ordering bot (for shops without a website)
 
-Customers of a small shop (the first template is a laundry) do everything on WhatsApp: say Hi, get recognised as new or returning, pick a service from a list with base prices, choose store visit or door pickup (address or shared location, then a time slot), confirm, track the status, cancel, or repeat the last order. The owner and delivery boy get every order on WhatsApp with one-tap buttons (Picked up, Mark ready with the bill, Out for delivery, Delivered), and each change is messaged to the customer, with the UPI ID and a Google review link.
+Customers of a small shop do everything on WhatsApp. Five business templates are ready: **laundry** (pickup and delivery), **grocery** and **vegetables** (cart with quantities, typed shopping lists such as "2 kg tamatar, 1 kg pyaz", home delivery), **salon** (appointments at the salon or at home) and **gym** (free trials and memberships). The laundry flow: say Hi, get recognised as new or returning, pick a service from a list with base prices, choose store visit or door pickup (address or shared location, then a time slot), confirm, track the status, cancel, or repeat the last order. The owner and delivery boy get every order on WhatsApp with one-tap buttons (Picked up, Mark ready with the bill, Out for delivery, Delivered), and each change is messaged to the customer, with the UPI ID and a Google review link.
 
 - **Try it:** `/demo/whatsapp` is a two-phone simulator (customer on the left, owner or delivery boy on the right). `/owner` is the mobile owner page. In demo mode both run in the browser and share data, so open them in two tabs.
-- **One engine, two languages.** `backend/app/Bot/Engine.php` runs the real WhatsApp webhook; `frontend/lib/bot/engine.ts` runs the simulator. Both are pure logic and must pass the same 47-step conversation tests in `backend/tests/Bot/scenarios.json`:
+- **One engine, two languages.** `backend/app/Bot/Engine.php` runs the real WhatsApp webhook; `frontend/lib/bot/engine.ts` runs the simulator. Both are pure logic and must pass the same 103-step conversation tests (all five templates) in `backend/tests/Bot/scenarios.json`:
 
   ```bash
   php backend/tests/Bot/run-scenarios.php     # no Laravel needed
   cd backend && php artisan test              # includes the same scenarios + webhook tests
   ```
-- **Templates.** A business type is a JSON file (services, Hindi/Hinglish synonyms, status steps, customer messages) in `backend/resources/bot/templates/` with an identical copy in `frontend/lib/bot/templates/`. Grocery, salon and gym come next.
+- **Templates.** A business type is a JSON file (services, Hindi/Hinglish synonyms, status steps, customer messages) in `backend/resources/bot/templates/` with an identical copy in `frontend/lib/bot/templates/`. Add a business type by adding a JSON file to both folders.
 - **Owner commands on WhatsApp:** `orders`, `L1002`, `L1002 ready 240`, `prices`, `price iron 12`, `reply 9876543210 message`, `help`. Delivery staff: `orders`, `L1002 picked`, `L1002 delivered`.
 
 ### Going live with a real number

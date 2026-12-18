@@ -64,6 +64,8 @@ export type Customer = {
 
 export type OrderEvent = { status: string; at: string; by: string };
 
+export type OrderItem = { code: string; name: string; unit: string; price: number; qty: number };
+
 export type Order = {
   code: string;
   phone: string;
@@ -80,22 +82,39 @@ export type Order = {
   createdAt: string;
   updatedAt: string;
   history: OrderEvent[];
+  items?: OrderItem[]; // cart orders (grocery, vegetables)
 };
+
+export type FulfilmentInfo = { enabled: boolean; button: string; summary: string; label: string; ownerLine: string };
 
 export type Template = {
   key: string;
   name: string;
+  emoji: string;
   orderPrefix: string;
   itemsWord: string;
+  orderWord: string; // "order" or "booking"
   intro: string;
   priceNote: string;
-  fulfilment: Record<Fulfilment, { enabled: boolean; button: string; summary: string }>;
+  bookButton: string;
+  bookWords: string; // regular expression source
+  cart: boolean; // several items with quantities (grocery, vegetables)
+  fulfilment: Record<Fulfilment, FulfilmentInfo>;
   fulfilmentQuestion: string;
+  slotFor: Fulfilment[]; // which ways of getting the service ask for a time slot
+  slotQuestion: Record<Fulfilment, string>;
+  addressPrompt: string;
   services: Service[];
   pipelines: Record<Fulfilment, string[]>;
   statusLabels: Record<string, string>;
   ownerActions: Record<string, string>;
   statusWords: Record<string, string>;
+  billAt: string | null; // the step where the owner is asked for the final bill
+  shortcut: string | null; // a later step offered as a second button (laundry: "Mark ready")
+  amountOn: string[]; // customer updates that include the bill
+  riderSteps: string[]; // steps the delivery boy / stylist may set
+  riderNotices: Record<string, string>; // steps that send the delivery boy a task card
+  staffLabel: string;
   customerUpdates: Record<string, string>;
 };
 

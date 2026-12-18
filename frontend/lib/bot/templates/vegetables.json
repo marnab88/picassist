@@ -1,0 +1,229 @@
+{
+  "key": "vegetables",
+  "name": "Vegetables & fruits",
+  "emoji": "🥦",
+  "orderPrefix": "V",
+  "itemsWord": "vegetables",
+  "orderWord": "order",
+  "intro": "Tell me what you need (for example: 2 kg tomato, 1 kg onion) and we'll deliver fresh vegetables and fruits to your door.",
+  "priceNote": "Prices are today's rates. Pay by cash or UPI when you get your order.",
+  "bookButton": "Order now",
+  "bookWords": "order|buy|chahiye|send|deliver|sabzi|sabji|vegetable|fruit|fresh",
+  "cart": true,
+  "fulfilment": {
+    "store": {
+      "enabled": true,
+      "button": "I'll collect it",
+      "summary": "You'll collect from the shop",
+      "label": "Collect",
+      "ownerLine": "Customer will collect from the shop"
+    },
+    "pickup": {
+      "enabled": true,
+      "button": "Home delivery",
+      "summary": "Home delivery",
+      "label": "Delivery",
+      "ownerLine": "Delivery"
+    }
+  },
+  "fulfilmentQuestion": "How would you like to get your order?",
+  "slotFor": [
+    "pickup"
+  ],
+  "slotQuestion": {
+    "pickup": "When should we deliver your order?",
+    "store": "When will you collect it?"
+  },
+  "addressPrompt": "Please send your delivery address: house number, street and a landmark. Or share your location 📍",
+  "services": [
+    {
+      "code": "TOMATO",
+      "name": "Tomato",
+      "unit": "kg",
+      "price": 40,
+      "description": "Fresh, local",
+      "synonyms": [
+        "tomato",
+        "tomatoes",
+        "tamatar",
+        "tamator"
+      ]
+    },
+    {
+      "code": "ONION",
+      "name": "Onion",
+      "unit": "kg",
+      "price": 35,
+      "description": "",
+      "synonyms": [
+        "onion",
+        "onions",
+        "pyaz",
+        "pyaaz",
+        "kanda"
+      ]
+    },
+    {
+      "code": "POTATO",
+      "name": "Potato",
+      "unit": "kg",
+      "price": 30,
+      "description": "",
+      "synonyms": [
+        "potato",
+        "potatoes",
+        "aloo",
+        "alu"
+      ]
+    },
+    {
+      "code": "CHILLI",
+      "name": "Green chilli (250 g)",
+      "unit": "pack",
+      "price": 20,
+      "description": "",
+      "synonyms": [
+        "chilli",
+        "chili",
+        "mirchi",
+        "hari mirch"
+      ]
+    },
+    {
+      "code": "CAULI",
+      "name": "Cauliflower",
+      "unit": "piece",
+      "price": 45,
+      "description": "Medium size",
+      "synonyms": [
+        "cauliflower",
+        "gobi",
+        "phool gobi"
+      ]
+    },
+    {
+      "code": "SPINACH",
+      "name": "Spinach",
+      "unit": "bunch",
+      "price": 20,
+      "description": "",
+      "synonyms": [
+        "spinach",
+        "palak"
+      ]
+    },
+    {
+      "code": "CORIANDER",
+      "name": "Coriander",
+      "unit": "bunch",
+      "price": 10,
+      "description": "",
+      "synonyms": [
+        "coriander",
+        "dhaniya",
+        "dhania"
+      ]
+    },
+    {
+      "code": "BHINDI",
+      "name": "Lady finger",
+      "unit": "kg",
+      "price": 60,
+      "description": "Bhindi",
+      "synonyms": [
+        "bhindi",
+        "okra",
+        "lady finger",
+        "ladyfinger"
+      ]
+    },
+    {
+      "code": "APPLE",
+      "name": "Apple",
+      "unit": "kg",
+      "price": 160,
+      "description": "Shimla",
+      "synonyms": [
+        "apple",
+        "apples",
+        "seb",
+        "saeb"
+      ]
+    },
+    {
+      "code": "BANANA",
+      "name": "Banana",
+      "unit": "dozen",
+      "price": 60,
+      "description": "",
+      "synonyms": [
+        "banana",
+        "bananas",
+        "kela",
+        "kele"
+      ]
+    }
+  ],
+  "pipelines": {
+    "pickup": [
+      "placed",
+      "packed",
+      "out_for_delivery",
+      "delivered"
+    ],
+    "store": [
+      "placed",
+      "packed",
+      "collected"
+    ]
+  },
+  "statusLabels": {
+    "placed": "Order placed",
+    "packed": "Packed",
+    "out_for_delivery": "Out for delivery",
+    "delivered": "Delivered",
+    "collected": "Collected",
+    "cancelled": "Cancelled"
+  },
+  "ownerActions": {
+    "packed": "Packed",
+    "out_for_delivery": "Out for delivery",
+    "delivered": "Delivered",
+    "collected": "Collected"
+  },
+  "statusWords": {
+    "packed": "packed",
+    "pack": "packed",
+    "ready": "packed",
+    "out": "out_for_delivery",
+    "delivery": "out_for_delivery",
+    "out_for_delivery": "out_for_delivery",
+    "delivered": "delivered",
+    "collected": "collected",
+    "done": "done",
+    "cancel": "cancelled",
+    "cancelled": "cancelled"
+  },
+  "billAt": null,
+  "shortcut": null,
+  "amountOn": [
+    "packed",
+    "out_for_delivery"
+  ],
+  "riderSteps": [
+    "out_for_delivery",
+    "delivered"
+  ],
+  "riderNotices": {
+    "packed": "📦 Ready to deliver"
+  },
+  "staffLabel": "Delivery boy",
+  "customerUpdates": {
+    "packed_store": "✅ Your order *#{code}* is packed and ready to collect.{amount}\n📍 {address}\n🕘 {hours}",
+    "packed_pickup": "📦 Your order *#{code}* is packed and will be out for delivery soon.{amount}",
+    "out_for_delivery": "🛵 Order *#{code}* is out for delivery and will reach you soon.{amount}",
+    "delivered": "🎉 Order *#{code}* has been delivered. Thank you for shopping with {shop}!{review}",
+    "collected": "🎉 Thank you for collecting order *#{code}*. See you again at {shop}!{review}",
+    "cancelled": "❌ Order *#{code}* has been cancelled by the shop. Please call us if you have any questions."
+  }
+}

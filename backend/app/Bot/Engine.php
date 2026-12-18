@@ -9,11 +9,14 @@ use DateTimeImmutable;
  *
  * Pure logic: given who sent what, it reads and writes the store and returns the messages to send,
  * as ['to' => phone, 'message' => [...]]. It knows nothing about WhatsApp's API.
+ * Business rules (laundry, grocery, vegetables, salon, gym) come from the template JSON.
  * Keep it in step with engine.ts: both must pass tests/Bot/scenarios.json.
  */
 class Engine
 {
-    private const DONE = ['delivered', 'collected', 'cancelled'];
+    private const FINAL = ['delivered', 'collected', 'completed', 'cancelled'];
+
+    private const CANCELLABLE = ['placed', 'confirmed'];
 
     private const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -24,6 +27,8 @@ class Engine
     private const YES = '/^(yes|y|ok|okay|confirm|haan|ha|han|ji|haa|sure|done|book|correct)\b/iu';
 
     private const NO = '/^(no|n|nahi|nhi|cancel|stop|nope|mat)\b/iu';
+
+    private const CHECKOUT = "/^(checkout|check out|done|bas|that'?s all|thats it|place order|order now|confirm|yes|ok|haan)\\b/iu";
 
     private array $s;
 
@@ -50,6 +55,11 @@ class Engine
         return strlen($p) === 12 && str_starts_with($p, '91') ? '+91 '.substr($p, 2, 5).' '.substr($p, 7) : "+{$p}";
     }
 
+    public static function isFinal(string $status): bool
+    {
+        return in_array($status, self::FINAL, true);
+    }
+
     private static function cut(string $s, int $n): string
     {
         return mb_strlen($s) > $n ? mb_substr($s, 0, $n - 1).'…' : $s;
@@ -67,21 +77,28 @@ class Engine
             : ['id' => $id, 'title' => self::cut($title, 24)];
     }
 
-    /** ₹ with Indian digit grouping (1,23,456). */
-    private static function rupees(int|float $n): string
+    /** ₹ with Indian digit grouping (1,23,456), rounded to whole rupees. */
+    public static function rupees(int|float $n): string
     {
+        $n = (int) round($n);
         $neg = $n < 0;
-        $n = abs($n);
-        $int = (string) floor($n);
-        $dec = fmod($n, 1) ? '.'.substr(number_format(fmod($n, 1), 2), 2) : '';
+        $int = (string) abs($n);
         if (strlen($int) > 3) {
             $last = substr($int, -3);
-            $rest = substr($int, 0, -3);
-            $rest = preg_replace('/\B(?=(\d{2})+(?!\d))/', ',', $rest);
+            $rest = preg_replace('/\B(?=(\d{2})+(?!\d))/', ',', substr($int, 0, -3));
             $int = "{$rest},{$last}";
         }
 
-        return ($neg ? '-' : '').'₹'.$int.$dec;
+        return ($neg ? '-' : '').'₹'.$int;
+    }
+
+    public static function priceText(int|float $price, string $unit): string
+    {
+        if ((float) $price === 0.0) {
+            return 'Free';
+        }
+
+        return $unit !== '' ? self::rupees($price)." per {$unit}" : self::rupees($price);
     }
 
     private static function firstName(?string $n): string
@@ -89,9 +106,37 @@ class Engine
         return $n ? explode(' ', $n)[0] : 'there';
     }
 
+    private static function num(int|float $n): string
+    {
+        return (string) ($n == (int) $n ? (int) $n : $n);
+    }
+
+    private static function cap(string $w): string
+    {
+        return mb_strtoupper(mb_substr($w, 0, 1)).mb_substr($w, 1);
+    }
+
     private function iso(?int $ts = null): string
     {
         return gmdate('Y-m-d\TH:i:s', $ts ?? $this->nowTs).'.000Z';
+    }
+
+    /** Statuses the owner can move an order to next (also used by the owner API). */
+    public static function nextStatuses(array $tpl, array $o): array
+    {
+        $pipe = $tpl['pipelines'][$o['fulfilment']];
+        $i = array_search($o['status'], $pipe, true);
+        if ($i === false || $i === count($pipe) - 1) {
+            return [];
+        }
+        $ahead = array_slice($pipe, $i + 1);
+        $steps = [$ahead[0]];
+        $sc = $tpl['shortcut'] ?? null;
+        if ($sc && $ahead[0] !== $sc && in_array($sc, $ahead, true)) {
+            $steps[] = $sc;
+        }
+
+        return $steps;
     }
 
     // ---------- time ----------
@@ -126,7 +171,7 @@ class Engine
             : $this->fmtTime($ah, $am).'–'.$this->fmtTime($bh, $bm);
     }
 
-    /** Next pickup slots over the coming 4 days that start at least an hour from now. */
+    /** Next time slots over the coming 4 days that start at least an hour from now. */
     public function slots(): array
     {
         $res = [];
@@ -179,6 +224,11 @@ class Engine
         return null;
     }
 
+    private static function clean(string $s): string
+    {
+        return trim(preg_replace('/\s+/u', ' ', preg_replace('/[^a-z0-9&\x{0900}-\x{097F} ]/u', ' ', mb_strtolower($s))));
+    }
+
     private function matchService(string $text): ?array
     {
         $t = ' '.preg_replace('/\s+/u', ' ', preg_replace('/[^a-z0-9&\x{0900}-\x{097F} ]/u', ' ', mb_strtolower($text))).' ';
@@ -187,10 +237,10 @@ class Engine
         foreach ($this->services() as $sv) {
             $words = array_merge([mb_strtolower($sv['name']), str_replace('_', ' ', strtolower($sv['code']))], $sv['synonyms'] ?? []);
             foreach ($words as $w) {
-                $w = mb_strtolower($w);
-                if (mb_strlen($w) > $bestLen && str_contains($t, " {$w} ")) {
+                $word = self::clean($w);
+                if ($word !== '' && mb_strlen($word) > $bestLen && str_contains($t, " {$word} ")) {
                     $best = $sv;
-                    $bestLen = mb_strlen($w);
+                    $bestLen = mb_strlen($word);
                 }
             }
         }
@@ -233,8 +283,107 @@ class Engine
         return preg_replace_callback('/\{(\w+)\}/', fn ($m) => $vars[$m[1]] ?? '', $text);
     }
 
+    private function modes(): array
+    {
+        return array_values(array_filter(['store', 'pickup'], fn ($f) => $this->tpl['fulfilment'][$f]['enabled']
+            && ($f === 'store' ? ($this->s['storeEnabled'] ?? true) : ($this->s['pickupEnabled'] ?? true))));
+    }
+
+    private function needsSlot(string $f): bool
+    {
+        return in_array($f, $this->tpl['slotFor'] ?? [], true) && ! empty($this->s['pickupSlots']);
+    }
+
+    private function hasSelection(array $c): bool
+    {
+        return ! empty($c['ctx']['service']) || ! empty($c['ctx']['cart']);
+    }
+
+    // ---------- cart (grocery, vegetables) ----------
+    /** @return list<array{sv: array, qty: int}> */
+    private function cartOf(array $c): array
+    {
+        if (empty($c['ctx']['cart'])) {
+            return [];
+        }
+        $res = [];
+        foreach (explode(',', $c['ctx']['cart']) as $part) {
+            [$code, $q] = array_pad(explode('*', $part), 2, '0');
+            $sv = $this->service($code);
+            if ($sv && (int) $q > 0) {
+                $res[] = ['sv' => $sv, 'qty' => (int) $q];
+            }
+        }
+
+        return $res;
+    }
+
+    private function setCart(array &$c, array $items): void
+    {
+        $c['ctx']['cart'] = implode(',', array_map(fn ($i) => $i['sv']['code'].'*'.$i['qty'], $items));
+    }
+
+    private function addToCart(array &$c, array $sv, int $qty): void
+    {
+        $items = $this->cartOf($c);
+        $found = false;
+        foreach ($items as &$i) {
+            if ($i['sv']['code'] === $sv['code']) {
+                $i['qty'] = min($i['qty'] + $qty, 99);
+                $found = true;
+            }
+        }
+        unset($i);
+        if (! $found) {
+            $items[] = ['sv' => $sv, 'qty' => $qty];
+        }
+        $this->setCart($c, $items);
+    }
+
+    private function qtyText(int|float $qty, string $unit): string
+    {
+        return $unit !== '' ? self::num($qty)." {$unit}" : self::num($qty);
+    }
+
+    private function cartTotal(array $items): float
+    {
+        return array_reduce($items, fn ($t, $i) => $t + $i['sv']['price'] * $i['qty'], 0);
+    }
+
+    private function cartLines(array $items): string
+    {
+        $lines = array_map(fn ($i) => "• {$i['sv']['name']} × ".$this->qtyText($i['qty'], $i['sv']['unit']).': '.self::rupees($i['sv']['price'] * $i['qty']), $items);
+        $lines[] = '*Total: '.self::rupees($this->cartTotal($items)).'*';
+
+        return implode("\n", $lines);
+    }
+
+    /** "2 kg tomato, 1 kg onion" → cart lines. */
+    private function parseList(string $text): array
+    {
+        $parts = preg_split('/,|\n|;|\+|\band\b|\baur\b/u', mb_strtolower($text));
+        $res = [];
+        $digits = false;
+        foreach ($parts as $p) {
+            $sv = $this->matchService($p);
+            if (! $sv) {
+                continue;
+            }
+            $has = preg_match('/(\d+)/', $p, $m);
+            if ($has) {
+                $digits = true;
+            }
+            $qty = $has ? (int) $m[1] : 1;
+            if ($qty < 1 || $qty > 99) {
+                continue;
+            }
+            $res[] = ['sv' => $sv, 'qty' => $qty];
+        }
+
+        return $digits || count($res) >= 2 ? $res : [];
+    }
+
     // ---------- entry points ----------
-    /** A WhatsApp message arrived. $msg: ['type'=>'text','text'=>…] | ['type'=>'button','id'=>…] | ['type'=>'location','lat'=>…,'lng'=>…,'address'?,'name'?] */
     public function handle(string $fromRaw, array $msg): array
     {
         $this->out = [];
@@ -245,7 +394,6 @@ class Engine
         return $this->out;
     }
 
-    /** The owner changed an order from the owner page. */
     public function ownerUpdate(string $code, string $status, ?int $amount, string $by = 'owner page'): array
     {
         $this->out = [];
@@ -257,7 +405,6 @@ class Engine
         return $this->out;
     }
 
-    /** The owner wrote to a customer from the owner page. */
     public function ownerMessage(string $toRaw, string $text): array
     {
         $this->out = [];
@@ -309,13 +456,25 @@ class Engine
         $this->send($c['phone'], [
             'type' => 'buttons',
             'text' => "{$lead}\n\nWhat would you like to do?",
-            'buttons' => [self::btn('menu:book', 'Book a service'), self::btn('menu:status', 'Track my order'), $third],
+            'buttons' => [self::btn('menu:book', $this->tpl['bookButton']), self::btn('menu:status', 'Track my order'), $third],
             'footer' => 'Type menu anytime to start again',
         ]);
     }
 
     private function onText(array &$c, string $text): void
     {
+        if (! empty($this->tpl['cart']) && in_array($c['state'], ['idle', 'choose_service', 'cart', 'choose_qty'], true)) {
+            $items = $this->parseList($text);
+            if ($items) {
+                foreach ($items as $i) {
+                    $this->addToCart($c, $i['sv'], $i['qty']);
+                }
+                $n = count($items);
+                $this->showCart($c, "Added {$n} ".($n === 1 ? 'item' : 'items').' to your cart ✅');
+
+                return;
+            }
+        }
         switch ($c['state']) {
             case 'ask_name':
                 $intent = $this->intent($text);
@@ -342,14 +501,54 @@ class Engine
                     return;
                 }
                 break;
+            case 'choose_qty':
+                $n = (int) preg_replace('/[^\d]/', '', $text);
+                $sv = $this->service($c['ctx']['pending'] ?? null);
+                if ($sv && preg_match('/\d/', $text) && $n >= 1 && $n <= 99) {
+                    $this->addToCart($c, $sv, $n);
+                    unset($c['ctx']['pending']);
+                    $this->showCart($c, 'Added '.$this->qtyText($n, $sv['unit'])." {$sv['name']} ✅");
+
+                    return;
+                }
+                if ($other = $this->matchService($text)) {
+                    $this->chooseService($c, $other);
+
+                    return;
+                }
+                if ($sv) {
+                    $this->askQty($c, $sv, 'Please pick a quantity or type a number, for example *2*.');
+
+                    return;
+                }
+                break;
+            case 'cart':
+                if (preg_match(self::CHECKOUT, $text)) {
+                    $this->checkout($c);
+
+                    return;
+                }
+                if ($sv = $this->matchService($text)) {
+                    $this->chooseService($c, $sv);
+
+                    return;
+                }
+                if (preg_match(self::NO, $text)) {
+                    $this->menu($c, 'No problem, I have not ordered anything. 👍');
+
+                    return;
+                }
+                $this->showCart($c, 'Add more items, or tap *Checkout* when you are done.');
+
+                return;
             case 'choose_fulfilment':
                 $t = mb_strtolower($text);
-                if (preg_match('/pick|ghar|home|door|collect from|le jao|aake/u', $t)) {
+                if ($this->tpl['fulfilment']['pickup']['enabled'] && preg_match('/pick|ghar|home|door|deliver|le jao|aake|bhej/u', $t)) {
                     $this->chooseFulfilment($c, 'pickup');
 
                     return;
                 }
-                if (preg_match('/visit|store|shop|drop|myself|aaunga|aaungi|khud/u', $t)) {
+                if (preg_match('/visit|store|shop|salon|gym|drop|myself|aaunga|aaungi|khud|collect|come/u', $t)) {
                     $this->chooseFulfilment($c, 'store');
 
                     return;
@@ -375,11 +574,11 @@ class Engine
 
                     return;
                 }
-                $this->send($c['phone'], ['type' => 'text', 'text' => 'Please send your full pickup address: house number, street and a landmark. Or share your location 📍']);
+                $this->send($c['phone'], ['type' => 'text', 'text' => $this->tpl['addressPrompt']]);
 
                 return;
             case 'choose_slot':
-                $this->askSlot($c, 'Please choose a pickup time from the list 👇');
+                $this->askSlot($c, 'Please choose a time from the list 👇');
 
                 return;
             case 'confirm':
@@ -410,10 +609,13 @@ class Engine
         if (preg_match('/\b(call|talk|human|person|owner|manager|baat)\b/u', $t)) {
             return 'human';
         }
+        if (preg_match('/^cancel\b|cancel my|cancel order|cancel booking|cancel appointment/u', $t)) {
+            return 'status';
+        }
         if (preg_match('/status|track|\bready\b|\bkab\b|where is my|mera order|my order|order kaha/u', $t)) {
             return 'status';
         }
-        if (preg_match('/price|rate|cost|charge|kitna|kitne|how much|list|paisa/u', $t)) {
+        if (preg_match('/price|rate|cost|charge|kitna|kitne|how much|list|paisa|fees|fee\b/u', $t)) {
             return 'prices';
         }
         if (preg_match('/timing|time|open|close|khula|band|hours/u', $t)) {
@@ -422,7 +624,7 @@ class Engine
         if (preg_match('/address|location|where|kahan|kaha|direction|map/u', $t)) {
             return 'address';
         }
-        if (preg_match('/book|pick ?up|order|iron|wash|press|clean|kapd|dhul|dhona|laundry/u', $t) || $this->matchService($text)) {
+        if (preg_match('/'.str_replace('/', '\/', $this->tpl['bookWords']).'/u', $t) || $this->matchService($text)) {
             return 'book';
         }
 
@@ -455,7 +657,7 @@ class Engine
                 $this->send($c['phone'], [
                     'type' => 'buttons',
                     'text' => "🕘 We're open {$this->s['hours']}.\n📍 {$this->s['address']}{$maps}",
-                    'buttons' => [self::btn('menu:book', 'Book a service'), self::btn('menu:prices', 'Price list')],
+                    'buttons' => [self::btn('menu:book', $this->tpl['bookButton']), self::btn('menu:prices', 'Price list')],
                 ]);
 
                 return;
@@ -475,7 +677,7 @@ class Engine
             'text' => $asked
                 ? "Sure! I've asked the team at {$this->s['name']} to reply to you here. 🙏\nYou can also call us during {$this->s['hours']}."
                 : "Sorry, I didn't understand that. 🙏 I've sent your message to the team at {$this->s['name']}; someone will reply here soon.",
-            'buttons' => [self::btn('menu:book', 'Book a service'), self::btn('menu:status', 'Track my order'), self::btn('menu:prices', 'Price list')],
+            'buttons' => [self::btn('menu:book', $this->tpl['bookButton']), self::btn('menu:status', 'Track my order'), self::btn('menu:prices', 'Price list')],
         ]);
         foreach ($this->s['ownerPhones'] ?? [] as $o) {
             $who = $c['name'] ?: 'A customer';
@@ -511,23 +713,52 @@ class Engine
 
             return;
         }
-        if ($kind === 'ful' && ! empty($c['ctx']['service'])) {
+        if ($kind === 'qty' && ! empty($c['ctx']['pending'])) {
+            $sv = $this->service($c['ctx']['pending']);
+            $n = (int) $arg;
+            if ($sv && $n >= 1) {
+                $this->addToCart($c, $sv, $n);
+                unset($c['ctx']['pending']);
+                $this->showCart($c, 'Added '.$this->qtyText($n, $sv['unit'])." {$sv['name']} ✅");
+
+                return;
+            }
+        }
+        if ($kind === 'cart') {
+            if ($arg === 'more') {
+                $this->startBooking($c);
+
+                return;
+            }
+            if ($arg === 'checkout') {
+                $this->checkout($c);
+
+                return;
+            }
+            if ($arg === 'clear') {
+                $c['ctx'] = [];
+                $this->startBooking($c, 'Your cart is empty now. 🧹');
+
+                return;
+            }
+        }
+        if ($kind === 'ful' && $this->hasSelection($c)) {
             $this->chooseFulfilment($c, $arg);
 
             return;
         }
-        if ($kind === 'addr' && ! empty($c['ctx']['service'])) {
+        if ($kind === 'addr' && $this->hasSelection($c)) {
             if ($arg === 'saved' && $c['address']) {
                 $this->useAddress($c, $c['address']);
 
                 return;
             }
             $c['state'] = 'ask_address';
-            $this->send($c['phone'], ['type' => 'text', 'text' => 'Please send your pickup address: house number, street and a landmark. Or share your location 📍']);
+            $this->send($c['phone'], ['type' => 'text', 'text' => $this->tpl['addressPrompt']]);
 
             return;
         }
-        if ($kind === 'slot' && ! empty($c['ctx']['service'])) {
+        if ($kind === 'slot' && $this->hasSelection($c)) {
             $sl = null;
             foreach ($this->slots() as $x) {
                 if ($x['id'] === $id) {
@@ -579,55 +810,117 @@ class Engine
     }
 
     // ---------- booking ----------
-    private function startBooking(array &$c): void
+    private function startBooking(array &$c, ?string $lead = null): void
     {
         $c['state'] = 'choose_service';
-        $c['ctx'] = [];
-        $rows = array_map(
-            fn ($sv) => self::row("svc:{$sv['code']}", $sv['name'], self::rupees($sv['price'])." per {$sv['unit']}".(! empty($sv['description']) ? " · {$sv['description']}" : '')),
-            array_slice($this->services(), 0, 10),
-        );
+        $cart = ! empty($this->tpl['cart']) ? ($c['ctx']['cart'] ?? null) : null;
+        $c['ctx'] = $cart ? ['cart' => $cart] : [];
+        $list = $this->services();
+        $pre = $lead ? "{$lead}\n\n" : '';
+        if (! empty($this->tpl['cart'])) {
+            $first = array_slice($list, 0, 2);
+            $ex = implode(', ', array_map(
+                fn ($sv, $i) => ($i ? 1 : 2).' '.($sv['unit'] !== '' ? $sv['unit'].' ' : '').mb_strtolower(preg_replace('/ \(.*\)$/', '', $sv['name'])),
+                $first, array_keys($first),
+            ));
+            $inCart = count($this->cartOf($c));
+            $note = $inCart ? "\n\n🛒 {$inCart} ".($inCart === 1 ? 'item' : 'items').' in your cart' : '';
+            $text = "{$pre}What would you like to order? Pick an item, or type your whole list, for example: *{$ex}*{$note}\n\n{$this->tpl['priceNote']}";
+        } else {
+            $text = "{$pre}Which service do you need?\n\n{$this->tpl['priceNote']}";
+        }
         $this->send($c['phone'], [
             'type' => 'list',
-            'text' => "Which service do you need?\n\n{$this->tpl['priceNote']}",
-            'button' => 'See services',
-            'rows' => $rows,
+            'text' => $text,
+            'button' => ! empty($this->tpl['cart']) ? 'See items' : 'See services',
+            'rows' => array_map(
+                fn ($sv) => self::row("svc:{$sv['code']}", $sv['name'], self::priceText($sv['price'], $sv['unit']).(! empty($sv['description']) ? " · {$sv['description']}" : '')),
+                array_slice($list, 0, 10),
+            ),
         ]);
     }
 
     private function chooseService(array &$c, array $sv): void
     {
-        $c['ctx'] = ['service' => $sv['code']];
-        $modes = array_values(array_filter(['store', 'pickup'], fn ($f) => $this->tpl['fulfilment'][$f]['enabled']
-            && ($f === 'store' ? ($this->s['storeEnabled'] ?? true) : ($this->s['pickupEnabled'] ?? true))));
-        if (count($modes) === 1) {
-            $this->chooseFulfilment($c, $modes[0]);
+        if (! empty($this->tpl['cart'])) {
+            $this->askQty($c, $sv);
 
             return;
         }
+        $c['ctx'] = ['service' => $sv['code']];
         $desc = ! empty($sv['description']) ? " ({$sv['description']})" : '';
-        $this->askFulfilment($c, "*{$sv['name']}*: ".self::rupees($sv['price'])." per {$sv['unit']}{$desc}.");
+        $lead = "*{$sv['name']}*: ".self::priceText($sv['price'], $sv['unit'])."{$desc}.";
+        $modes = $this->modes();
+        if (count($modes) === 1) {
+            $this->chooseFulfilment($c, $modes[0], $lead);
+
+            return;
+        }
+        $this->askFulfilment($c, $lead);
+    }
+
+    private function askQty(array &$c, array $sv, ?string $lead = null): void
+    {
+        $c['state'] = 'choose_qty';
+        $c['ctx']['pending'] = $sv['code'];
+        $desc = ! empty($sv['description']) ? " ({$sv['description']})" : '';
+        $unit = $sv['unit'] !== '' ? " ({$sv['unit']})" : '';
+        $this->send($c['phone'], [
+            'type' => 'list',
+            'text' => ($lead ? "{$lead}\n\n" : '')."*{$sv['name']}*: ".self::priceText($sv['price'], $sv['unit'])."{$desc}.\n\nHow many{$unit}? Pick one or type a number.",
+            'button' => 'Choose quantity',
+            'rows' => array_map(fn ($n) => self::row("qty:{$n}", $this->qtyText($n, $sv['unit']), self::rupees($n * $sv['price'])), [1, 2, 3, 4, 5, 10]),
+        ]);
+    }
+
+    private function showCart(array &$c, string $lead): void
+    {
+        $items = $this->cartOf($c);
+        if (! $items) {
+            $this->startBooking($c);
+
+            return;
+        }
+        $c['state'] = 'cart';
+        $this->send($c['phone'], [
+            'type' => 'buttons',
+            'text' => "{$lead}\n\n🛒 *Your cart*\n".$this->cartLines($items)."\n\nAdd more items, or check out when you're done.",
+            'buttons' => [self::btn('cart:more', 'Add more items'), self::btn('cart:checkout', 'Checkout'), self::btn('cart:clear', 'Clear cart')],
+        ]);
+    }
+
+    private function checkout(array &$c): void
+    {
+        $items = $this->cartOf($c);
+        if (! $items) {
+            $this->startBooking($c);
+
+            return;
+        }
+        $n = count($items);
+        $lead = "🛒 Your order: {$n} ".($n === 1 ? 'item' : 'items').', '.self::rupees($this->cartTotal($items)).'.';
+        $modes = $this->modes();
+        if (count($modes) === 1) {
+            $this->chooseFulfilment($c, $modes[0], $lead);
+
+            return;
+        }
+        $this->askFulfilment($c, $lead);
     }
 
     private function askFulfilment(array &$c, string $lead): void
     {
         $c['state'] = 'choose_fulfilment';
-        $this->send($c['phone'], [
-            'type' => 'buttons',
-            'text' => "{$lead}\n\n{$this->tpl['fulfilmentQuestion']}",
-            'buttons' => [
-                self::btn('ful:store', $this->tpl['fulfilment']['store']['button']),
-                self::btn('ful:pickup', $this->tpl['fulfilment']['pickup']['button']),
-                self::btn('menu:main', 'Main menu'),
-            ],
-        ]);
+        $buttons = array_map(fn ($f) => self::btn("ful:{$f}", $this->tpl['fulfilment'][$f]['button']), $this->modes());
+        $buttons[] = self::btn('menu:main', 'Main menu');
+        $this->send($c['phone'], ['type' => 'buttons', 'text' => "{$lead}\n\n{$this->tpl['fulfilmentQuestion']}", 'buttons' => $buttons]);
     }
 
-    private function chooseFulfilment(array &$c, string $f): void
+    private function chooseFulfilment(array &$c, string $f, string $lead = 'Great!'): void
     {
         $c['ctx']['fulfilment'] = $f === 'pickup' ? 'pickup' : 'store';
         if ($c['ctx']['fulfilment'] === 'store') {
-            $this->showSummary($c);
+            $this->needsSlot('store') ? $this->askSlot($c, $lead) : $this->showSummary($c);
 
             return;
         }
@@ -635,21 +928,21 @@ class Engine
             $c['state'] = 'choose_address';
             $this->send($c['phone'], [
                 'type' => 'buttons',
-                'text' => "Shall we pick up from your saved address?\n📍 {$c['address']}",
+                'text' => "Shall we use your saved address?\n📍 {$c['address']}",
                 'buttons' => [self::btn('addr:saved', 'Yes, same address'), self::btn('addr:new', 'New address')],
             ]);
 
             return;
         }
         $c['state'] = 'ask_address';
-        $this->send($c['phone'], ['type' => 'text', 'text' => 'Please send your pickup address: house number, street and a landmark. Or share your location 📍']);
+        $this->send($c['phone'], ['type' => 'text', 'text' => $this->tpl['addressPrompt']]);
     }
 
     private function useAddress(array &$c, string $address): void
     {
         $c['address'] = $address;
         $c['ctx']['address'] = $address;
-        if (empty($this->s['pickupSlots'])) {
+        if (! $this->needsSlot('pickup')) {
             $c['ctx']['slot'] = 'As soon as possible';
             $this->showSummary($c);
 
@@ -668,9 +961,10 @@ class Engine
             return;
         }
         $c['state'] = 'choose_slot';
+        $q = $this->tpl['slotQuestion'][($c['ctx']['fulfilment'] ?? '') === 'pickup' ? 'pickup' : 'store'];
         $this->send($c['phone'], [
             'type' => 'list',
-            'text' => "{$lead}\n\nWhen should our delivery person come to pick up your {$this->tpl['itemsWord']}?",
+            'text' => "{$lead}\n\n{$q}",
             'button' => 'Choose time',
             'rows' => array_map(fn ($x) => self::row($x['id'], $x['label']), $list),
         ]);
@@ -678,13 +972,21 @@ class Engine
 
     private function summaryLines(array $c): string
     {
-        $sv = $this->service($c['ctx']['service'] ?? null);
-        $lines = ['🧺 *'.($sv['name'] ?? '').'* ('.self::rupees($sv['price'] ?? 0).' per '.($sv['unit'] ?? '').')'];
+        $lines = [];
+        if (! empty($this->tpl['cart'])) {
+            $lines[] = "🛒 *Your order*\n".$this->cartLines($this->cartOf($c));
+        } else {
+            $sv = $this->service($c['ctx']['service'] ?? null);
+            $lines[] = $this->tpl['emoji'].' *'.($sv['name'] ?? '').'* ('.self::priceText($sv['price'] ?? 0, $sv['unit'] ?? '').')';
+        }
         if (($c['ctx']['fulfilment'] ?? '') === 'pickup') {
-            $lines[] = '🛵 Pickup: '.($c['ctx']['slot'] ?? '');
+            $lines[] = "🛵 {$this->tpl['fulfilment']['pickup']['label']}: ".($c['ctx']['slot'] ?? '');
             $lines[] = '📍 '.($c['ctx']['address'] ?? '');
         } else {
-            $lines[] = '🏪 '.$this->tpl['fulfilment']['store']['summary'];
+            $lines[] = "🏪 {$this->tpl['fulfilment']['store']['summary']}";
+            if (! empty($c['ctx']['slot'])) {
+                $lines[] = "🗓 {$this->tpl['fulfilment']['store']['label']}: {$c['ctx']['slot']}";
+            }
             $lines[] = "📍 {$this->s['address']}";
             $lines[] = "🕘 {$this->s['hours']}";
         }
@@ -697,29 +999,50 @@ class Engine
         $c['state'] = 'confirm';
         $this->send($c['phone'], [
             'type' => 'buttons',
-            'text' => "Please confirm your order:\n\n".$this->summaryLines($c)."\n\n{$this->tpl['priceNote']}",
-            'buttons' => [self::btn('confirm:yes', 'Confirm order'), self::btn('confirm:no', 'Cancel')],
+            'text' => "Please confirm your {$this->tpl['orderWord']}:\n\n".$this->summaryLines($c)."\n\n{$this->tpl['priceNote']}",
+            'buttons' => [self::btn('confirm:yes', "Confirm {$this->tpl['orderWord']}"), self::btn('confirm:no', 'Cancel')],
         ]);
     }
 
     private function confirm(array &$c): void
     {
-        $sv = $this->service($c['ctx']['service'] ?? null);
-        if (! $sv) {
-            $this->startBooking($c);
-
-            return;
-        }
         $at = $this->iso();
-        $code = $this->tpl['orderPrefix'].$this->store->nextOrderNumber();
         $pickup = ($c['ctx']['fulfilment'] ?? '') === 'pickup';
+        $items = null;
+        $amount = null;
+        if (! empty($this->tpl['cart'])) {
+            $cart = $this->cartOf($c);
+            if (! $cart) {
+                $this->startBooking($c);
+
+                return;
+            }
+            $items = array_map(fn ($i) => ['code' => $i['sv']['code'], 'name' => $i['sv']['name'], 'unit' => $i['sv']['unit'], 'price' => $i['sv']['price'], 'qty' => $i['qty']], $cart);
+            $serviceCode = 'CART';
+            $serviceName = self::cut(implode(', ', array_map(fn ($i) => "{$i['sv']['name']} × {$i['qty']}", $cart)), 120);
+            $unit = '';
+            $unitPrice = $this->cartTotal($cart);
+            $amount = (int) round($unitPrice);
+        } else {
+            $sv = $this->service($c['ctx']['service'] ?? null);
+            if (! $sv) {
+                $this->startBooking($c);
+
+                return;
+            }
+            [$serviceCode, $serviceName, $unit, $unitPrice] = [$sv['code'], $sv['name'], $sv['unit'], $sv['price']];
+        }
+        $code = $this->tpl['orderPrefix'].$this->store->nextOrderNumber();
         $o = [
-            'code' => $code, 'phone' => $c['phone'], 'customerName' => $c['name'] ?: 'Customer', 'serviceCode' => $sv['code'],
-            'serviceName' => $sv['name'], 'unit' => $sv['unit'], 'unitPrice' => $sv['price'], 'fulfilment' => $pickup ? 'pickup' : 'store',
-            'address' => $pickup ? ($c['ctx']['address'] ?? $c['address']) : null, 'slotLabel' => $pickup ? ($c['ctx']['slot'] ?? null) : null,
-            'status' => 'placed', 'amount' => null, 'createdAt' => $at, 'updatedAt' => $at,
+            'code' => $code, 'phone' => $c['phone'], 'customerName' => $c['name'] ?: 'Customer', 'serviceCode' => $serviceCode,
+            'serviceName' => $serviceName, 'unit' => $unit, 'unitPrice' => $unitPrice, 'fulfilment' => $pickup ? 'pickup' : 'store',
+            'address' => $pickup ? ($c['ctx']['address'] ?? $c['address']) : null, 'slotLabel' => $c['ctx']['slot'] ?? null,
+            'status' => 'placed', 'amount' => $amount, 'createdAt' => $at, 'updatedAt' => $at,
             'history' => [['status' => 'placed', 'at' => $at, 'by' => 'customer']],
         ];
+        if ($items) {
+            $o['items'] = $items;
+        }
         $summary = $this->summaryLines($c);
         $this->store->saveOrder($o);
         $c['lastOrderCode'] = $code;
@@ -727,15 +1050,15 @@ class Engine
         $c['ctx'] = [];
         $this->send($c['phone'], [
             'type' => 'buttons',
-            'text' => "✅ Order *#{$code}* is confirmed!\n\n{$summary}\n\nI'll message you here at every step. Type *status* anytime to check your order.",
+            'text' => '✅ '.self::cap($this->tpl['orderWord'])." *#{$code}* is confirmed!\n\n{$summary}\n\nI'll message you here at every step. Type *status* anytime to check.",
             'buttons' => [self::btn("status:{$code}", 'Track this order'), self::btn('menu:book', 'Book another')],
         ]);
         foreach ($this->s['ownerPhones'] ?? [] as $p) {
-            $this->send($p, $this->ownerCard($o, '🆕 New order'));
+            $this->send($p, $this->ownerCard($o, "🆕 New {$this->tpl['orderWord']}"));
         }
-        if ($pickup) {
+        if ($pickup && ! empty($this->tpl['riderNotices']['placed'])) {
             foreach ($this->s['riderPhones'] ?? [] as $p) {
-                $this->send($p, $this->riderCard($o, '🛵 New pickup'));
+                $this->send($p, $this->riderCard($o, $this->tpl['riderNotices']['placed']));
             }
         }
     }
@@ -743,26 +1066,57 @@ class Engine
     private function repeat(array &$c): void
     {
         $last = $c['lastOrderCode'] ? $this->store->getOrder($c['lastOrderCode']) : null;
-        $sv = $last ? $this->service($last['serviceCode']) : null;
-        if (! $last || ! $sv) {
+        if (! $last) {
             $this->startBooking($c);
 
             return;
         }
-        $c['ctx'] = ['service' => $sv['code'], 'fulfilment' => $last['fulfilment']];
-        if ($last['fulfilment'] === 'pickup') {
-            $addr = $last['address'] ?: $c['address'];
-            if ($addr) {
-                $c['ctx']['address'] = $addr;
-                $this->askSlot($c, "Repeating your last order: *{$sv['name']}*, pickup from 📍 {$addr}");
+        if (! empty($this->tpl['cart'])) {
+            $lines = [];
+            foreach ($last['items'] ?? [] as $i) {
+                if ($sv = $this->service($i['code'])) {
+                    $lines[] = ['sv' => $sv, 'qty' => (int) $i['qty']];
+                }
+            }
+            if (! $lines) {
+                $this->startBooking($c);
 
                 return;
             }
-            $this->chooseFulfilment($c, 'pickup');
+            $c['ctx'] = ['fulfilment' => $last['fulfilment']];
+            $this->setCart($c, $lines);
+            $n = count($lines);
+            $what = "{$n} ".($n === 1 ? 'item' : 'items').', '.self::rupees($this->cartTotal($lines));
+        } else {
+            $sv = $this->service($last['serviceCode']);
+            if (! $sv) {
+                $this->startBooking($c);
+
+                return;
+            }
+            $c['ctx'] = ['service' => $sv['code'], 'fulfilment' => $last['fulfilment']];
+            $what = $sv['name'];
+        }
+        $lead = "Repeating your last order: *{$what}*";
+        if ($last['fulfilment'] === 'pickup') {
+            $addr = $last['address'] ?: $c['address'];
+            if (! $addr) {
+                $this->chooseFulfilment($c, 'pickup');
+
+                return;
+            }
+            $c['ctx']['address'] = $addr;
+            if (! $this->needsSlot('pickup')) {
+                $c['ctx']['slot'] = 'As soon as possible';
+                $this->showSummary($c);
+
+                return;
+            }
+            $this->askSlot($c, "{$lead} · 📍 {$addr}");
 
             return;
         }
-        $this->showSummary($c);
+        $this->needsSlot('store') ? $this->askSlot($c, $lead) : $this->showSummary($c);
     }
 
     // ---------- status ----------
@@ -777,7 +1131,7 @@ class Engine
                 'text' => $last
                     ? "You have no open orders right now. Your last order *#{$last['code']}* is ".mb_strtolower($this->label($last['status'])).'.'
                     : 'You have no orders with us yet.',
-                'buttons' => [self::btn('menu:book', 'Book a service'), self::btn('menu:prices', 'Price list')],
+                'buttons' => [self::btn('menu:book', $this->tpl['bookButton']), self::btn('menu:prices', 'Price list')],
             ]);
 
             return;
@@ -823,13 +1177,16 @@ class Engine
             $lines[] = '';
             $lines[] = '💰 Amount: '.self::rupees($o['amount']).(! empty($this->s['upiId']) ? " · UPI: {$this->s['upiId']}" : '');
         }
-        if ($o['fulfilment'] === 'pickup' && $o['slotLabel'] && $o['status'] === 'placed') {
+        $cancellable = in_array($o['status'], self::CANCELLABLE, true);
+        if ($o['slotLabel'] && $cancellable) {
             $lines[] = '';
-            $lines[] = "🛵 Pickup: {$o['slotLabel']}";
+            $lines[] = $o['fulfilment'] === 'pickup'
+                ? "🛵 {$this->tpl['fulfilment']['pickup']['label']}: {$o['slotLabel']}"
+                : "🗓 {$this->tpl['fulfilment']['store']['label']}: {$o['slotLabel']}";
         }
-        $buttons = $o['status'] === 'placed'
+        $buttons = $cancellable
             ? [self::btn("cancel:{$o['code']}", 'Cancel order'), self::btn('menu:main', 'Main menu')]
-            : [self::btn('menu:main', 'Main menu'), self::btn('menu:book', 'Book a service')];
+            : [self::btn('menu:main', 'Main menu'), self::btn('menu:book', $this->tpl['bookButton'])];
         $this->send($c['phone'], ['type' => 'buttons', 'text' => implode("\n", $lines), 'buttons' => $buttons]);
     }
 
@@ -841,7 +1198,7 @@ class Engine
 
             return;
         }
-        if ($o['status'] !== 'placed') {
+        if (! in_array($o['status'], self::CANCELLABLE, true)) {
             $this->menu($c, "Order *#{$o['code']}* can't be cancelled here because it is already ".mb_strtolower($this->label($o['status'])).'. Please call the shop.');
 
             return;
@@ -854,9 +1211,9 @@ class Engine
         foreach ($this->s['ownerPhones'] ?? [] as $p) {
             $this->send($p, ['type' => 'text', 'text' => "❌ {$o['customerName']} cancelled order #{$o['code']} ({$o['serviceName']})."]);
         }
-        if ($o['fulfilment'] === 'pickup') {
+        if ($o['fulfilment'] === 'pickup' && ! empty($this->tpl['riderSteps'])) {
             foreach ($this->s['riderPhones'] ?? [] as $p) {
-                $this->send($p, ['type' => 'text', 'text' => "❌ Pickup for #{$o['code']} is cancelled. No need to go."]);
+                $this->send($p, ['type' => 'text', 'text' => "❌ #{$o['code']} is cancelled. No need to go."]);
             }
         }
     }
@@ -864,38 +1221,33 @@ class Engine
     private function priceList(array &$c): void
     {
         $c['state'] = 'idle';
-        $lines = array_map(fn ($sv) => "• {$sv['name']}: ".self::rupees($sv['price'])." per {$sv['unit']}", $this->services());
+        $lines = array_map(fn ($sv) => "• {$sv['name']}: ".self::priceText($sv['price'], $sv['unit']), $this->services());
         $this->send($c['phone'], [
             'type' => 'buttons',
             'text' => "*{$this->s['name']} price list*\n\n".implode("\n", $lines)."\n\n{$this->tpl['priceNote']}",
-            'buttons' => [self::btn('menu:book', 'Book a service'), self::btn('menu:main', 'Main menu')],
+            'buttons' => [self::btn('menu:book', $this->tpl['bookButton']), self::btn('menu:main', 'Main menu')],
         ]);
     }
 
     // ---------- owner and delivery staff ----------
     private function nextSteps(array $o, string $role): array
     {
+        if ($role === 'owner') {
+            return self::nextStatuses($this->tpl, $o);
+        }
         $pipe = $this->pipeline($o);
         $i = array_search($o['status'], $pipe, true);
         if ($i === false || $i === count($pipe) - 1) {
             return [];
         }
-        $ahead = array_slice($pipe, $i + 1);
-        if ($role === 'rider') {
-            return array_slice(array_values(array_filter($ahead, fn ($st) => in_array($st, ['picked_up', 'out_for_delivery', 'delivered'], true))), 0, 1);
-        }
-        $steps = [$ahead[0]];
-        if ($ahead[0] !== 'ready' && in_array('ready', $ahead, true)) {
-            $steps[] = 'ready';
-        }
 
-        return $steps;
+        return in_array($pipe[$i + 1], $this->tpl['riderSteps'] ?? [], true) ? [$pipe[$i + 1]] : [];
     }
 
     private function ownerButtons(array $o, string $role): array
     {
         $b = array_map(fn ($st) => self::btn("o:{$o['code']}:{$st}", $this->tpl['ownerActions'][$st] ?? $this->label($st)), $this->nextSteps($o, $role));
-        if ($role === 'owner' && $o['status'] === 'placed') {
+        if ($role === 'owner' && in_array($o['status'], self::CANCELLABLE, true)) {
             $b[] = self::btn("o:{$o['code']}:cancelled", 'Cancel order');
         }
 
@@ -904,10 +1256,21 @@ class Engine
 
     private function orderDetails(array $o): string
     {
+        if (! empty($o['items'])) {
+            $n = count($o['items']);
+            $head = "*#{$o['code']}* · {$n} ".($n === 1 ? 'item' : 'items').' · '.self::rupees($o['unitPrice'])."\n"
+                .implode("\n", array_map(fn ($i) => "• {$i['name']} × ".$this->qtyText($i['qty'], $i['unit']), $o['items']));
+        } else {
+            $head = "*#{$o['code']}* · {$o['serviceName']} (".self::priceText($o['unitPrice'], $o['unit']).')';
+        }
+        $where = $o['fulfilment'] === 'pickup'
+            ? "🛵 {$this->tpl['fulfilment']['pickup']['label']}: ".($o['slotLabel'] ?: 'not set')."\n📍 {$o['address']}"
+            : "🏪 {$this->tpl['fulfilment']['store']['ownerLine']}".($o['slotLabel'] ? "\n🗓 {$o['slotLabel']}" : '');
+
         return implode("\n", [
-            "*#{$o['code']}* · {$o['serviceName']} (".self::rupees($o['unitPrice'])." per {$o['unit']})",
+            $head,
             "👤 {$o['customerName']} · ".self::displayPhone($o['phone']),
-            $o['fulfilment'] === 'pickup' ? '🛵 Pickup: '.($o['slotLabel'] ?: 'not set')."\n📍 {$o['address']}" : '🏪 Customer will drop off at the store',
+            $where,
             'Status: *'.$this->label($o['status']).'*'.($o['amount'] !== null ? ' · '.self::rupees($o['amount']) : ''),
         ]);
     }
@@ -929,20 +1292,41 @@ class Engine
         return $buttons ? ['type' => 'buttons', 'text' => $text, 'buttons' => $buttons] : ['type' => 'text', 'text' => $text];
     }
 
+    private function statusWordFor(string $st): string
+    {
+        foreach ($this->tpl['statusWords'] as $w => $v) {
+            if ($v === $st) {
+                return $w;
+            }
+        }
+
+        return $st;
+    }
+
+    private function wordList(): string
+    {
+        return implode(', ', array_slice(array_values(array_filter(array_keys($this->tpl['statusWords']), fn ($w) => ! str_contains($w, '_'))), 0, 10));
+    }
+
     private function staffHelp(string $phone, string $role): void
     {
+        $ex = $this->tpl['orderPrefix'].'1001';
         if ($role === 'rider') {
+            $words = array_map(fn ($st) => "• *{$ex} ".$this->statusWordFor($st).'*: mark '.mb_strtolower($this->label($st)), $this->tpl['riderSteps'] ?? []);
             $this->send($phone, [
                 'type' => 'buttons',
-                'text' => "🛵 Delivery mode for *{$this->s['name']}*\n\n• *orders*: your pickups and deliveries\n• *L1001 picked*: mark picked up\n• *L1001 delivered*: mark delivered",
+                'text' => "🛵 {$this->tpl['staffLabel']} mode for *{$this->s['name']}*\n\n• *orders*: your tasks\n".implode("\n", $words),
                 'buttons' => [self::btn('o:orders', 'My tasks')],
             ]);
 
             return;
         }
+        $bill = ! empty($this->tpl['billAt']) ? "\n• *{$ex} ".$this->statusWordFor($this->tpl['billAt']).' 180*: update status and bill' : '';
+        $svc = $this->services()[0] ?? null;
+        $priceWord = mb_strtolower($svc['synonyms'][0] ?? ($svc['name'] ?? 'item'));
         $this->send($phone, [
             'type' => 'buttons',
-            'text' => "👋 Owner mode for *{$this->s['name']}*\n\n• *orders*: open orders\n• *L1001*: open one order\n• *L1001 ready 180*: update status and bill\n• *prices*: see prices\n• *price iron 12*: change a price\n• *reply 9876543210 message*: message a customer\n\nStatus words: picked, received, process, ready, out, delivered, collected, cancel",
+            'text' => "👋 Owner mode for *{$this->s['name']}*\n\n• *orders*: open orders\n• *{$ex}*: open one order{$bill}\n• *prices*: see prices\n• *price {$priceWord} 12*: change a price\n• *reply 9876543210 message*: message a customer\n\nStatus words: ".$this->wordList(),
             'buttons' => [self::btn('o:orders', 'Open orders')],
         ]);
     }
@@ -952,7 +1336,7 @@ class Engine
         $all = $this->store->listOrders(null, true);
 
         return $role === 'rider'
-            ? array_values(array_filter($all, fn ($o) => $o['fulfilment'] === 'pickup' && in_array($o['status'], ['placed', 'ready', 'out_for_delivery'], true)))
+            ? array_values(array_filter($all, fn ($o) => $o['fulfilment'] === 'pickup' && $this->nextSteps($o, 'rider')))
             : $all;
     }
 
@@ -961,9 +1345,10 @@ class Engine
         $me = $this->customer($phone);
         $me['lastInboundAt'] = $this->iso();
         if (! $me['name']) {
-            $me['name'] = $role === 'owner' ? 'Owner' : 'Delivery';
+            $me['name'] = $role === 'owner' ? 'Owner' : $this->tpl['staffLabel'];
         }
         $text = $msg['type'] === 'text' ? trim($msg['text']) : '';
+        $billAt = $this->tpl['billAt'] ?? null;
 
         if ($msg['type'] === 'button') {
             $parts = explode(':', $msg['id']);
@@ -975,8 +1360,8 @@ class Engine
                     $this->send($phone, ['type' => 'text', 'text' => 'Order not found.']);
                 } elseif ($parts[2] === 'view') {
                     $this->send($phone, $role === 'owner' ? $this->ownerCard($o, '📋 Order') : $this->riderCard($o, '📋 Task'));
-                } elseif ($parts[2] === 'ready_skip') {
-                    $this->applyStatus($o, 'ready', null, $role, $phone);
+                } elseif ($parts[2] === 'skip' && $billAt) {
+                    $this->applyStatus($o, $billAt, null, $role, $phone);
                 } else {
                     $this->staffSet($me, $o, $parts[2], null, $role);
                 }
@@ -988,19 +1373,19 @@ class Engine
             return;
         }
 
-        if ($me['state'] === 'await_amount' && ! empty($me['ctx']['code'])) {
+        if ($me['state'] === 'await_amount' && ! empty($me['ctx']['code']) && $billAt) {
             $n = preg_replace('/[₹,\s]|rs\.?/iu', '', $text);
             $o = $this->store->getOrder($me['ctx']['code']);
             $me['state'] = 'idle';
             $me['ctx'] = [];
             if ($o && is_numeric($n) && (float) $n > 0) {
-                $this->applyStatus($o, 'ready', (int) round((float) $n), $role, $phone);
+                $this->applyStatus($o, $billAt, (int) round((float) $n), $role, $phone);
                 $this->store->saveCustomer($me);
 
                 return;
             }
             if ($o && preg_match('/^skip$/i', $text)) {
-                $this->applyStatus($o, 'ready', null, $role, $phone);
+                $this->applyStatus($o, $billAt, null, $role, $phone);
                 $this->store->saveCustomer($me);
 
                 return;
@@ -1013,7 +1398,7 @@ class Engine
             $this->listOpen($phone, $role);
         } elseif ($role === 'owner' && preg_match('/^prices?$/i', $text)) {
             $this->send($phone, ['type' => 'text', 'text' => implode("\n", array_map(
-                fn ($sv) => "• {$sv['name']} ({$sv['code']}): ".self::rupees($sv['price'])." per {$sv['unit']}",
+                fn ($sv) => "• {$sv['name']} ({$sv['code']}): ".self::priceText($sv['price'], $sv['unit']),
                 $this->services(),
             ))]);
         } elseif ($role === 'owner' && preg_match('/^price\s+(.+?)\s+(\d+)$/iu', $text, $m)) {
@@ -1030,7 +1415,7 @@ class Engine
             } else {
                 $sv['price'] = (int) $m[2];
                 $this->store->saveService($sv);
-                $this->send($phone, ['type' => 'text', 'text' => "✅ {$sv['name']} is now ".self::rupees($sv['price'])." per {$sv['unit']}."]);
+                $this->send($phone, ['type' => 'text', 'text' => "✅ {$sv['name']} is now ".self::priceText($sv['price'], $sv['unit']).'.']);
             }
         } elseif ($role === 'owner' && preg_match('/^reply\s+(\+?\d[\d\s-]{8,15}\d)\s+(.+)$/isu', $text, $m)) {
             $to = self::normalizePhone($m[1]);
@@ -1046,7 +1431,7 @@ class Engine
             } else {
                 $word = $this->tpl['statusWords'][strtolower($m[2])] ?? null;
                 if (! $word) {
-                    $this->send($phone, ['type' => 'text', 'text' => "I don't know the status \"{$m[2]}\". Use: picked, received, process, ready, out, delivered, collected or cancel."]);
+                    $this->send($phone, ['type' => 'text', 'text' => "I don't know the status \"{$m[2]}\". Use: ".$this->wordList().'.']);
                 } else {
                     $this->staffSet($me, $o, $word, ! empty($m[3]) ? (int) $m[3] : null, $role, true);
                 }
@@ -1061,11 +1446,12 @@ class Engine
     {
         $list = $this->openOrders($role);
         if (! $list) {
-            $this->send($phone, ['type' => 'text', 'text' => $role === 'owner' ? 'No open orders right now. 🎉' : 'No pickups or deliveries right now.']);
+            $this->send($phone, ['type' => 'text', 'text' => $role === 'owner' ? 'No open orders right now. 🎉' : 'No tasks for you right now.']);
 
             return;
         }
         $n = count($list);
+        $pick = mb_strtolower($this->tpl['fulfilment']['pickup']['label']);
         $this->send($phone, [
             'type' => 'list',
             'text' => "{$n} open ".($n === 1 ? 'order' : 'orders').'. Tap one to update it.',
@@ -1073,7 +1459,7 @@ class Engine
             'rows' => array_map(fn ($o) => self::row(
                 "o:{$o['code']}:view",
                 "#{$o['code']} · {$o['customerName']}",
-                "{$o['serviceName']} · ".$this->label($o['status']).($o['fulfilment'] === 'pickup' ? ' · pickup' : ''),
+                "{$o['serviceName']} · ".$this->label($o['status']).($o['fulfilment'] === 'pickup' ? " · {$pick}" : ''),
             ), array_slice($list, 0, 10)),
         ]);
     }
@@ -1081,29 +1467,24 @@ class Engine
     /** A staff member asked for a status. "done" means the last step of that order's pipeline. */
     private function staffSet(array &$me, array $o, string $wanted, ?int $amount, string $role, bool $typed = false): void
     {
+        $pipe = $this->pipeline($o);
         $status = $wanted;
-        if ($status === 'done') {
-            $pipe = $this->pipeline($o);
+        if ($status === 'done' || (! in_array($status, $pipe, true) && $status !== 'cancelled' && in_array($status, self::FINAL, true))) {
             $status = end($pipe);
         }
-        if ($status === 'delivered' && $o['fulfilment'] === 'store') {
-            $status = 'collected';
-        }
-        if ($status === 'collected' && $o['fulfilment'] === 'pickup') {
-            $status = 'delivered';
-        }
-        if ($role === 'rider' && ! in_array($status, ['picked_up', 'out_for_delivery', 'delivered'], true)) {
-            $this->send($me['phone'], ['type' => 'text', 'text' => 'Delivery staff can mark orders as picked up, out for delivery or delivered.']);
+        if ($role === 'rider' && ! in_array($status, $this->tpl['riderSteps'] ?? [], true)) {
+            $labels = implode(', ', array_map(fn ($st) => mb_strtolower($this->label($st)), $this->tpl['riderSteps'] ?? []));
+            $this->send($me['phone'], ['type' => 'text', 'text' => 'You can mark orders as '.($labels ?: 'nothing yet').'.']);
 
             return;
         }
-        if ($status === 'ready' && $amount === null && ! $typed && $role === 'owner') {
+        if ($status === ($this->tpl['billAt'] ?? null) && $amount === null && $o['amount'] === null && ! $typed && $role === 'owner') {
             $me['state'] = 'await_amount';
             $me['ctx'] = ['code' => $o['code']];
             $this->send($me['phone'], [
                 'type' => 'buttons',
-                'text' => "What's the final bill for *#{$o['code']}*? Type the amount, for example *180*.\nPia will send it to {$o['customerName']} with the ready message.",
-                'buttons' => [self::btn("o:{$o['code']}:ready_skip", 'Skip amount')],
+                'text' => "What's the final bill for *#{$o['code']}*? Type the amount, for example *180*.\nPia will send it to {$o['customerName']} with the ".mb_strtolower($this->label($status)).' message.',
+                'buttons' => [self::btn("o:{$o['code']}:skip", 'Skip amount')],
             ]);
 
             return;
@@ -1118,7 +1499,7 @@ class Engine
         $from = array_search($o['status'], $pipe, true);
         $to = array_search($status, $pipe, true);
         $ok = $status === 'cancelled'
-            ? ! in_array($o['status'], self::DONE, true)
+            ? ! in_array($o['status'], self::FINAL, true)
             : ($from !== false && $to !== false && $to > $from);
         if (! $ok) {
             if ($actor) {
@@ -1136,15 +1517,14 @@ class Engine
         $this->store->saveOrder($o);
 
         $c = $this->store->getCustomer($o['phone']);
-        $amountLine = $o['amount'] !== null && in_array($status, ['ready', 'out_for_delivery'], true)
+        $amountLine = $o['amount'] !== null && in_array($status, $this->tpl['amountOn'] ?? [], true)
             ? "\n💰 Amount: ".self::rupees($o['amount']).(! empty($this->s['upiId']) ? "\nPay by UPI to *{$this->s['upiId']}* or in cash." : '')
             : '';
-        $key = $status === 'ready' ? "ready_{$o['fulfilment']}" : $status;
-        $tpl = $this->tpl['customerUpdates'][$key] ?? null;
+        $tpl = $this->tpl['customerUpdates']["{$status}_{$o['fulfilment']}"] ?? $this->tpl['customerUpdates'][$status] ?? null;
         if ($tpl) {
             $this->send($o['phone'], ['type' => 'text', 'text' => $this->fill($tpl, [
                 'code' => $o['code'], 'name' => self::firstName($c['name'] ?? $o['customerName']), 'shop' => $this->s['name'],
-                'address' => $this->s['address'], 'hours' => $this->s['hours'], 'amount' => $amountLine,
+                'address' => $this->s['address'], 'hours' => $this->s['hours'], 'slot' => $o['slotLabel'] ?? '', 'amount' => $amountLine,
                 'review' => ! empty($this->s['reviewUrl']) ? "\n\n⭐ Happy with our service? Please leave us a review: {$this->s['reviewUrl']}" : '',
             ])]);
         }
@@ -1158,13 +1538,13 @@ class Engine
                 $this->send($p, ['type' => 'text', 'text' => "ℹ️ #{$o['code']} is now *".$this->label($status)."* (by {$by})."]);
             }
         }
-        if ($o['fulfilment'] === 'pickup') {
+        if ($o['fulfilment'] === 'pickup' && ! empty($this->tpl['riderSteps'])) {
             foreach ($this->s['riderPhones'] ?? [] as $p) {
                 if ($p === $actor) {
                     continue;
                 }
-                if ($status === 'ready') {
-                    $this->send($p, $this->riderCard($o, '📦 Ready to deliver'));
+                if (! empty($this->tpl['riderNotices'][$status])) {
+                    $this->send($p, $this->riderCard($o, $this->tpl['riderNotices'][$status]));
                 }
                 if ($status === 'cancelled') {
                     $this->send($p, ['type' => 'text', 'text' => "❌ #{$o['code']} is cancelled."]);

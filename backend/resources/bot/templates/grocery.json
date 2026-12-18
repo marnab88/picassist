@@ -1,0 +1,229 @@
+{
+  "key": "grocery",
+  "name": "Grocery",
+  "emoji": "🛒",
+  "orderPrefix": "G",
+  "itemsWord": "items",
+  "orderWord": "order",
+  "intro": "Send me your shopping list or pick items here, and we'll pack it and deliver it to your door.",
+  "priceNote": "Prices are today's rates. Pay by cash or UPI when you get your order.",
+  "bookButton": "Order now",
+  "bookWords": "order|buy|chahiye|send|deliver|kharid|saman|ration|grocery|kirana",
+  "cart": true,
+  "fulfilment": {
+    "store": {
+      "enabled": true,
+      "button": "I'll collect it",
+      "summary": "You'll collect from the shop",
+      "label": "Collect",
+      "ownerLine": "Customer will collect from the shop"
+    },
+    "pickup": {
+      "enabled": true,
+      "button": "Home delivery",
+      "summary": "Home delivery",
+      "label": "Delivery",
+      "ownerLine": "Delivery"
+    }
+  },
+  "fulfilmentQuestion": "How would you like to get your order?",
+  "slotFor": [
+    "pickup"
+  ],
+  "slotQuestion": {
+    "pickup": "When should we deliver your order?",
+    "store": "When will you collect it?"
+  },
+  "addressPrompt": "Please send your delivery address: house number, street and a landmark. Or share your location 📍",
+  "services": [
+    {
+      "code": "ATTA",
+      "name": "Atta (5 kg)",
+      "unit": "pack",
+      "price": 265,
+      "description": "Whole wheat flour",
+      "synonyms": [
+        "atta",
+        "aata",
+        "flour",
+        "gehu"
+      ]
+    },
+    {
+      "code": "RICE",
+      "name": "Basmati rice",
+      "unit": "kg",
+      "price": 110,
+      "description": "Long grain",
+      "synonyms": [
+        "rice",
+        "chawal",
+        "basmati"
+      ]
+    },
+    {
+      "code": "DAL",
+      "name": "Toor dal",
+      "unit": "kg",
+      "price": 160,
+      "description": "Arhar dal",
+      "synonyms": [
+        "dal",
+        "daal",
+        "toor",
+        "arhar"
+      ]
+    },
+    {
+      "code": "SUGAR",
+      "name": "Sugar",
+      "unit": "kg",
+      "price": 45,
+      "description": "",
+      "synonyms": [
+        "sugar",
+        "cheeni",
+        "chini",
+        "shakkar"
+      ]
+    },
+    {
+      "code": "OIL",
+      "name": "Mustard oil",
+      "unit": "litre",
+      "price": 185,
+      "description": "Kachi ghani",
+      "synonyms": [
+        "oil",
+        "tel",
+        "mustard oil",
+        "sarson"
+      ]
+    },
+    {
+      "code": "MILK",
+      "name": "Milk (500 ml)",
+      "unit": "packet",
+      "price": 30,
+      "description": "Toned milk",
+      "synonyms": [
+        "milk",
+        "doodh",
+        "dudh"
+      ]
+    },
+    {
+      "code": "EGGS",
+      "name": "Eggs",
+      "unit": "dozen",
+      "price": 84,
+      "description": "",
+      "synonyms": [
+        "egg",
+        "eggs",
+        "anda",
+        "ande",
+        "ande"
+      ]
+    },
+    {
+      "code": "BREAD",
+      "name": "Bread",
+      "unit": "packet",
+      "price": 45,
+      "description": "Brown or white",
+      "synonyms": [
+        "bread",
+        "pav",
+        "double roti"
+      ]
+    },
+    {
+      "code": "TEA",
+      "name": "Tea (250 g)",
+      "unit": "pack",
+      "price": 130,
+      "description": "Assam CTC",
+      "synonyms": [
+        "tea",
+        "chai",
+        "chai patti",
+        "patti"
+      ]
+    },
+    {
+      "code": "SOAP",
+      "name": "Bath soap",
+      "unit": "piece",
+      "price": 40,
+      "description": "",
+      "synonyms": [
+        "soap",
+        "sabun",
+        "sabon"
+      ]
+    }
+  ],
+  "pipelines": {
+    "pickup": [
+      "placed",
+      "packed",
+      "out_for_delivery",
+      "delivered"
+    ],
+    "store": [
+      "placed",
+      "packed",
+      "collected"
+    ]
+  },
+  "statusLabels": {
+    "placed": "Order placed",
+    "packed": "Packed",
+    "out_for_delivery": "Out for delivery",
+    "delivered": "Delivered",
+    "collected": "Collected",
+    "cancelled": "Cancelled"
+  },
+  "ownerActions": {
+    "packed": "Packed",
+    "out_for_delivery": "Out for delivery",
+    "delivered": "Delivered",
+    "collected": "Collected"
+  },
+  "statusWords": {
+    "packed": "packed",
+    "pack": "packed",
+    "ready": "packed",
+    "out": "out_for_delivery",
+    "delivery": "out_for_delivery",
+    "out_for_delivery": "out_for_delivery",
+    "delivered": "delivered",
+    "collected": "collected",
+    "done": "done",
+    "cancel": "cancelled",
+    "cancelled": "cancelled"
+  },
+  "billAt": null,
+  "shortcut": null,
+  "amountOn": [
+    "packed",
+    "out_for_delivery"
+  ],
+  "riderSteps": [
+    "out_for_delivery",
+    "delivered"
+  ],
+  "riderNotices": {
+    "packed": "📦 Ready to deliver"
+  },
+  "staffLabel": "Delivery boy",
+  "customerUpdates": {
+    "packed_store": "✅ Your order *#{code}* is packed and ready to collect.{amount}\n📍 {address}\n🕘 {hours}",
+    "packed_pickup": "📦 Your order *#{code}* is packed and will be out for delivery soon.{amount}",
+    "out_for_delivery": "🛵 Order *#{code}* is out for delivery and will reach you soon.{amount}",
+    "delivered": "🎉 Order *#{code}* has been delivered. Thank you for shopping with {shop}!{review}",
+    "collected": "🎉 Thank you for collecting order *#{code}*. See you again at {shop}!{review}",
+    "cancelled": "❌ Order *#{code}* has been cancelled by the shop. Please call us if you have any questions."
+  }
+}

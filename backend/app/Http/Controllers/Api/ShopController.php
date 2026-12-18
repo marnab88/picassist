@@ -116,7 +116,7 @@ class ShopController extends Controller
     {
         $b = $this->business($request);
         $data = $request->validate([
-            'status' => ['required', 'string', 'in:picked_up,received,in_process,ready,out_for_delivery,delivered,collected,cancelled'],
+            'status' => ['required', 'string', 'in:picked_up,received,in_process,ready,packed,confirmed,on_the_way,out_for_delivery,delivered,collected,completed,cancelled'],
             'amount' => ['nullable', 'integer', 'min:0', 'max:1000000'],
         ]);
         abort_unless(BotOrder::where('business_id', $b->id)->where('code', $code)->exists(), 404);

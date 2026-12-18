@@ -1,0 +1,203 @@
+{
+  "key": "salon",
+  "name": "Salon",
+  "emoji": "💇",
+  "orderPrefix": "S",
+  "itemsWord": "appointment",
+  "orderWord": "booking",
+  "intro": "I can book your appointment at the salon or a stylist visit at home, and remind you before it.",
+  "priceNote": "Prices are starting prices. The stylist confirms the final price before starting.",
+  "bookButton": "Book appointment",
+  "bookWords": "book|appointment|slot|haircut|hair|facial|cut|spa|makeup|beard|shave|nail",
+  "cart": false,
+  "fulfilment": {
+    "store": {
+      "enabled": true,
+      "button": "Visit the salon",
+      "summary": "Appointment at the salon",
+      "label": "Appointment",
+      "ownerLine": "At the salon"
+    },
+    "pickup": {
+      "enabled": true,
+      "button": "Home service",
+      "summary": "Our stylist comes to your home",
+      "label": "Home visit",
+      "ownerLine": "Home visit"
+    }
+  },
+  "fulfilmentQuestion": "Would you like to come to the salon or book a home service?",
+  "slotFor": [
+    "store",
+    "pickup"
+  ],
+  "slotQuestion": {
+    "store": "Which time suits you?",
+    "pickup": "When should our stylist come?"
+  },
+  "addressPrompt": "Please send your address for the home visit: house number, street and a landmark. Or share your location 📍",
+  "services": [
+    {
+      "code": "HAIRCUT_M",
+      "name": "Haircut (men)",
+      "unit": "",
+      "price": 200,
+      "description": "Wash, cut and style",
+      "synonyms": [
+        "haircut",
+        "hair cut",
+        "cutting",
+        "baal",
+        "bal katwana"
+      ]
+    },
+    {
+      "code": "HAIRCUT_W",
+      "name": "Haircut (women)",
+      "unit": "",
+      "price": 500,
+      "description": "Cut and blow dry",
+      "synonyms": [
+        "ladies haircut",
+        "women haircut",
+        "hair styling"
+      ]
+    },
+    {
+      "code": "BEARD",
+      "name": "Beard trim",
+      "unit": "",
+      "price": 100,
+      "description": "Trim and shape",
+      "synonyms": [
+        "beard",
+        "dadhi",
+        "daadhi",
+        "shave",
+        "shaving"
+      ]
+    },
+    {
+      "code": "FACIAL",
+      "name": "Facial",
+      "unit": "",
+      "price": 800,
+      "description": "Cleanup and glow facial",
+      "synonyms": [
+        "facial",
+        "cleanup",
+        "clean up"
+      ]
+    },
+    {
+      "code": "HAIR_SPA",
+      "name": "Hair spa",
+      "unit": "",
+      "price": 1200,
+      "description": "Deep conditioning",
+      "synonyms": [
+        "hair spa",
+        "spa"
+      ]
+    },
+    {
+      "code": "COLOUR",
+      "name": "Hair colour",
+      "unit": "",
+      "price": 1500,
+      "description": "Global colour, from",
+      "synonyms": [
+        "colour",
+        "color",
+        "hair colour",
+        "hair color",
+        "dye",
+        "mehendi"
+      ]
+    },
+    {
+      "code": "MANI_PEDI",
+      "name": "Manicure & pedicure",
+      "unit": "",
+      "price": 900,
+      "description": "",
+      "synonyms": [
+        "manicure",
+        "pedicure",
+        "nail",
+        "nails"
+      ]
+    },
+    {
+      "code": "BRIDAL",
+      "name": "Bridal makeup",
+      "unit": "",
+      "price": 8000,
+      "description": "Trial and consultation",
+      "synonyms": [
+        "bridal",
+        "makeup",
+        "make up",
+        "dulhan"
+      ]
+    }
+  ],
+  "pipelines": {
+    "store": [
+      "placed",
+      "confirmed",
+      "completed"
+    ],
+    "pickup": [
+      "placed",
+      "confirmed",
+      "on_the_way",
+      "completed"
+    ]
+  },
+  "statusLabels": {
+    "placed": "Booking received",
+    "confirmed": "Confirmed",
+    "on_the_way": "Stylist on the way",
+    "completed": "Completed",
+    "cancelled": "Cancelled"
+  },
+  "ownerActions": {
+    "confirmed": "Confirm",
+    "on_the_way": "On the way",
+    "completed": "Done"
+  },
+  "statusWords": {
+    "confirm": "confirmed",
+    "confirmed": "confirmed",
+    "ok": "confirmed",
+    "way": "on_the_way",
+    "otw": "on_the_way",
+    "on_the_way": "on_the_way",
+    "done": "completed",
+    "completed": "completed",
+    "complete": "completed",
+    "cancel": "cancelled",
+    "cancelled": "cancelled"
+  },
+  "billAt": "completed",
+  "shortcut": null,
+  "amountOn": [
+    "completed"
+  ],
+  "riderSteps": [
+    "on_the_way",
+    "completed"
+  ],
+  "riderNotices": {
+    "confirmed": "💇 Home visit confirmed"
+  },
+  "staffLabel": "Stylist",
+  "customerUpdates": {
+    "confirmed_store": "✅ {name}, your appointment *#{code}* is confirmed for *{slot}*.\n📍 {shop}, {address}\nReply *cancel* if you can't make it.",
+    "confirmed_pickup": "✅ {name}, your home visit *#{code}* is confirmed for *{slot}*. Our stylist will message you before coming.",
+    "on_the_way": "🛵 Our stylist is on the way for booking *#{code}*.",
+    "completed": "✨ Thank you for visiting {shop}, {name}!{amount}{review}",
+    "cancelled": "❌ Booking *#{code}* has been cancelled by the salon. Please call us to choose another time."
+  }
+}

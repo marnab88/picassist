@@ -5,7 +5,7 @@ namespace App\Bot;
 /** In-memory store, used by the scenario tests. */
 class ArrayStore implements BotStore
 {
-    private const DONE = ['delivered', 'collected', 'cancelled'];
+    private const DONE = ['delivered', 'collected', 'completed', 'cancelled'];
 
     public function __construct(
         public array $settings,

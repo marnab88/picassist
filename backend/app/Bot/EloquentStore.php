@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 /** The bot's data for one business, in PostgreSQL. */
 class EloquentStore implements BotStore
 {
-    private const DONE = ['delivered', 'collected', 'cancelled'];
+    private const DONE = ['delivered', 'collected', 'completed', 'cancelled'];
 
     private ?array $settings = null;
 
@@ -135,7 +135,7 @@ class EloquentStore implements BotStore
             'amount' => $o->amount === null ? null : (int) round($o->amount),
             'createdAt' => self::iso($o->created_at), 'updatedAt' => self::iso($o->updated_at),
             'history' => $o->events->map(fn ($e) => ['status' => $e->status, 'at' => self::iso($e->created_at), 'by' => $e->by])->all(),
-        ];
+        ] + ($o->items ? ['items' => $o->items] : []);
     }
 
     public function getOrder(string $code): ?array
@@ -155,6 +155,7 @@ class EloquentStore implements BotStore
                 'phone' => $o['phone'], 'customer_name' => $o['customerName'], 'service_code' => $o['serviceCode'],
                 'service_name' => $o['serviceName'], 'unit' => $o['unit'], 'unit_price' => $o['unitPrice'], 'fulfilment' => $o['fulfilment'],
                 'address' => $o['address'], 'slot_label' => $o['slotLabel'], 'status' => $o['status'], 'amount' => $o['amount'],
+                'items' => $o['items'] ?? null,
                 'created_at' => Carbon::parse($o['createdAt']), 'updated_at' => Carbon::parse($o['updatedAt']),
             ])->save();
 

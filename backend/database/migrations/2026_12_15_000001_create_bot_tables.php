@@ -59,9 +59,10 @@ return new class extends Migration
             $table->decimal('unit_price', 10, 2);
             $table->string('fulfilment', 10); // store | pickup
             $table->text('address')->nullable();
-            $table->string('slot_label', 60)->nullable();
+            $table->string('slot_label', 60)->nullable(); // pickup, delivery or appointment time
             $table->string('status', 30)->default('placed');
             $table->decimal('amount', 10, 2)->nullable();
+            $table->jsonb('items')->nullable(); // cart orders: code, name, unit, price, qty
             $table->timestamps();
             $table->unique(['business_id', 'code']);
             $table->index(['business_id', 'status']);

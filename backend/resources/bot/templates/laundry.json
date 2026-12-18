@@ -1,26 +1,152 @@
 {
   "key": "laundry",
   "name": "Laundry",
+  "emoji": "🧺",
   "orderPrefix": "L",
   "itemsWord": "clothes",
+  "orderWord": "order",
   "intro": "I can book ironing, washing and dry cleaning, arrange a pickup from your door, and tell you when your clothes are ready.",
   "priceNote": "These are base prices. The final bill is made after we count your clothes at the store.",
+  "bookButton": "Book a service",
+  "bookWords": "book|pick ?up|order|iron|wash|press|clean|kapd|dhul|dhona|laundry",
+  "cart": false,
   "fulfilment": {
-    "store": { "enabled": true, "button": "I'll visit the store", "summary": "You'll drop off your clothes at the store" },
-    "pickup": { "enabled": true, "button": "Pickup from my door", "summary": "Pickup from your door" }
+    "store": {
+      "enabled": true,
+      "button": "I'll visit the store",
+      "summary": "You'll drop off your clothes at the store",
+      "label": "Visit",
+      "ownerLine": "Customer will drop off at the store"
+    },
+    "pickup": {
+      "enabled": true,
+      "button": "Pickup from my door",
+      "summary": "Pickup from your door",
+      "label": "Pickup",
+      "ownerLine": "Pickup"
+    }
   },
   "fulfilmentQuestion": "How would you like to give us your clothes?",
+  "slotFor": [
+    "pickup"
+  ],
+  "slotQuestion": {
+    "pickup": "When should our delivery person come to pick up your clothes?",
+    "store": "When will you visit the store?"
+  },
+  "addressPrompt": "Please send your pickup address: house number, street and a landmark. Or share your location 📍",
   "services": [
-    { "code": "IRON", "name": "Ironing", "unit": "piece", "price": 10, "description": "Steam press", "synonyms": ["iron", "ironing", "press", "istri", "istari", "steam"] },
-    { "code": "WASH_IRON", "name": "Wash & iron", "unit": "kg", "price": 60, "description": "Washed, dried and pressed", "synonyms": ["wash and iron", "wash & iron", "wash iron", "dhulai", "dhona", "dhulai press"] },
-    { "code": "WASH_FOLD", "name": "Wash & fold", "unit": "kg", "price": 45, "description": "Washed, dried and folded", "synonyms": ["wash and fold", "wash & fold", "fold", "wash only", "washing"] },
-    { "code": "DRY_CLEAN", "name": "Dry cleaning", "unit": "piece", "price": 150, "description": "Suits, sarees, jackets", "synonyms": ["dry clean", "dryclean", "dry cleaning", "drycleaning", "suit", "saree", "sari", "blazer", "jacket"] },
-    { "code": "SHOE", "name": "Shoe cleaning", "unit": "pair", "price": 199, "description": "Sports and canvas shoes", "synonyms": ["shoe", "shoes", "sneaker", "sneakers", "joota", "juta"] },
-    { "code": "BLANKET", "name": "Blankets & curtains", "unit": "piece", "price": 180, "description": "Blankets, quilts, curtains", "synonyms": ["blanket", "curtain", "curtains", "quilt", "razai", "rajai", "kambal", "bedsheet"] }
+    {
+      "code": "IRON",
+      "name": "Ironing",
+      "unit": "piece",
+      "price": 10,
+      "description": "Steam press",
+      "synonyms": [
+        "iron",
+        "ironing",
+        "press",
+        "istri",
+        "istari",
+        "steam"
+      ]
+    },
+    {
+      "code": "WASH_IRON",
+      "name": "Wash & iron",
+      "unit": "kg",
+      "price": 60,
+      "description": "Washed, dried and pressed",
+      "synonyms": [
+        "wash and iron",
+        "wash & iron",
+        "wash iron",
+        "dhulai",
+        "dhona",
+        "dhulai press"
+      ]
+    },
+    {
+      "code": "WASH_FOLD",
+      "name": "Wash & fold",
+      "unit": "kg",
+      "price": 45,
+      "description": "Washed, dried and folded",
+      "synonyms": [
+        "wash and fold",
+        "wash & fold",
+        "fold",
+        "wash only",
+        "washing"
+      ]
+    },
+    {
+      "code": "DRY_CLEAN",
+      "name": "Dry cleaning",
+      "unit": "piece",
+      "price": 150,
+      "description": "Suits, sarees, jackets",
+      "synonyms": [
+        "dry clean",
+        "dryclean",
+        "dry cleaning",
+        "drycleaning",
+        "suit",
+        "saree",
+        "sari",
+        "blazer",
+        "jacket"
+      ]
+    },
+    {
+      "code": "SHOE",
+      "name": "Shoe cleaning",
+      "unit": "pair",
+      "price": 199,
+      "description": "Sports and canvas shoes",
+      "synonyms": [
+        "shoe",
+        "shoes",
+        "sneaker",
+        "sneakers",
+        "joota",
+        "juta"
+      ]
+    },
+    {
+      "code": "BLANKET",
+      "name": "Blankets & curtains",
+      "unit": "piece",
+      "price": 180,
+      "description": "Blankets, quilts, curtains",
+      "synonyms": [
+        "blanket",
+        "curtain",
+        "curtains",
+        "quilt",
+        "razai",
+        "rajai",
+        "kambal",
+        "bedsheet"
+      ]
+    }
   ],
   "pipelines": {
-    "pickup": ["placed", "picked_up", "in_process", "ready", "out_for_delivery", "delivered"],
-    "store": ["placed", "received", "in_process", "ready", "collected"]
+    "pickup": [
+      "placed",
+      "picked_up",
+      "in_process",
+      "ready",
+      "out_for_delivery",
+      "delivered"
+    ],
+    "store": [
+      "placed",
+      "received",
+      "in_process",
+      "ready",
+      "collected"
+    ]
   },
   "statusLabels": {
     "placed": "Order placed",
@@ -43,14 +169,44 @@
     "collected": "Collected"
   },
   "statusWords": {
-    "picked": "picked_up", "pickedup": "picked_up", "picked_up": "picked_up", "pickup": "picked_up",
-    "received": "received", "recd": "received",
-    "process": "in_process", "processing": "in_process", "washing": "in_process", "working": "in_process", "start": "in_process", "in_process": "in_process",
+    "picked": "picked_up",
+    "pickedup": "picked_up",
+    "picked_up": "picked_up",
+    "pickup": "picked_up",
+    "received": "received",
+    "recd": "received",
+    "process": "in_process",
+    "processing": "in_process",
+    "washing": "in_process",
+    "working": "in_process",
+    "start": "in_process",
+    "in_process": "in_process",
     "ready": "ready",
-    "out": "out_for_delivery", "delivery": "out_for_delivery", "out_for_delivery": "out_for_delivery",
-    "delivered": "delivered", "collected": "collected", "done": "done",
-    "cancel": "cancelled", "cancelled": "cancelled"
+    "out": "out_for_delivery",
+    "delivery": "out_for_delivery",
+    "out_for_delivery": "out_for_delivery",
+    "delivered": "delivered",
+    "collected": "collected",
+    "done": "done",
+    "cancel": "cancelled",
+    "cancelled": "cancelled"
   },
+  "billAt": "ready",
+  "shortcut": "ready",
+  "amountOn": [
+    "ready",
+    "out_for_delivery"
+  ],
+  "riderSteps": [
+    "picked_up",
+    "out_for_delivery",
+    "delivered"
+  ],
+  "riderNotices": {
+    "placed": "🛵 New pickup",
+    "ready": "📦 Ready to deliver"
+  },
+  "staffLabel": "Delivery boy",
   "customerUpdates": {
     "picked_up": "🛵 Your clothes for order *#{code}* have been picked up. We'll message you when they're ready.",
     "received": "🏪 We've received your clothes for order *#{code}*. We'll message you when they're ready.",

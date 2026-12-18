@@ -17,30 +17,34 @@ use App\Bot\ArrayStore;
 use App\Bot\Engine;
 use App\Bot\Templates;
 
-$front = dirname($root).'/frontend/lib/bot/templates/laundry.json';
-if (is_file($front) && md5_file($front) !== md5_file("$root/resources/bot/templates/laundry.json")) {
-    fwrite(STDERR, "The laundry template differs between frontend/lib/bot/templates and backend/resources/bot/templates. Copy one over the other.\n");
-    exit(1);
+foreach (glob("$root/resources/bot/templates/*.json") as $back) {
+    $front = dirname($root).'/frontend/lib/bot/templates/'.basename($back);
+    if (is_file($front) && md5_file($front) !== md5_file($back)) {
+        fwrite(STDERR, 'Template '.basename($back)." differs between frontend/lib/bot/templates and backend/resources/bot/templates. Copy one over the other.\n");
+        exit(1);
+    }
 }
 
 function run_bot_scenarios(string $file, ?array &$dump = null): array
 {
     $spec = json_decode(file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
-    $tpl = Templates::get('laundry');
     $failures = [];
     $steps = 0;
     $dump = [];
     foreach ($spec['scenarios'] as $sc) {
+        $key = $sc['template'] ?? 'laundry';
+        $tpl = Templates::get($key);
+        $shop = $spec['shops'][$key];
         $services = array_map(fn ($s) => $s + ['active' => true], $tpl['services']);
         $customers = [];
-        foreach ($spec['shop']['customers'] as $c) {
+        foreach ($shop['customers'] as $c) {
             $customers[$c['phone']] = $c;
         }
         $orders = [];
-        foreach ($spec['shop']['orders'] as $o) {
+        foreach ($shop['orders'] as $o) {
             $orders[$o['code']] = $o;
         }
-        $store = new ArrayStore($spec['shop']['settings'], $services, $customers, $orders, $spec['shop']['seq']);
+        $store = new ArrayStore($shop['settings'], $services, $customers, $orders, $shop['seq']);
         foreach ($sc['steps'] as $i => $st) {
             $steps++;
             $engine = new Engine($store, $tpl, $st['now'] ?? $sc['now']);
