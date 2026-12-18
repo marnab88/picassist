@@ -12,6 +12,15 @@ export default function Journey() {
   const [jShow, setShow] = useState(true);
   const [auto, setAuto] = useState(true);
   const remount = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const sectionRef = useRef<HTMLElement>(null);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.25 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const goJ = (i: number, isAuto: boolean) => {
     setStep(i);
@@ -22,10 +31,10 @@ export default function Journey() {
   };
 
   useEffect(() => {
-    if (!auto) return;
+    if (!auto || !inView) return;
     const t = setInterval(() => goJ((step + 1) % PA_J.length, true), 5000);
     return () => clearInterval(t);
-  }, [auto, step]);
+  }, [auto, inView, step]);
 
   useEffect(() => () => clearTimeout(remount.current), []);
 
@@ -44,12 +53,12 @@ export default function Journey() {
       num: '0' + (i + 1), label: x.label, title: x.title, pressed: on,
       bg: on ? '#141B3A' : 'transparent', numBg: on ? '#F5A524' : '#1F2750', numColor: on ? '#0B1028' : '#B8BDD9',
       labelColor: on ? '#F5A524' : '#8C92B5', titleColor: on ? '#FFFFFF' : '#B8BDD9',
-      showBar: on && auto && jShow, pick: () => goJ(i, false),
+      showBar: on && auto && inView && jShow, pick: () => goJ(i, false),
     };
   });
 
   return (
-      <section style={{ padding: "0 24px 96px" }}>
+      <section ref={sectionRef} style={{ padding: "0 24px 96px" }}>
         <div style={{ maxWidth: "1200px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "32px" }}>
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: "24px" }}>
             <div style={{ flex: "1 1 560px", minWidth: "0", display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -70,7 +79,7 @@ export default function Journey() {
               </Fragment>))}
             </div>
     
-            {jShow && (<>
+            <Fragment key={step}>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "40px", padding: "48px 40px", alignItems: "center" }}>
                 <div className="pa-panel" style={{ flex: "1 1 380px", minWidth: "0", display: "flex", flexDirection: "column", gap: "20px" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "18px" }}>
@@ -102,7 +111,7 @@ export default function Journey() {
                   </div>
                 </div>
               </div>
-            </>)}
+            </Fragment>
           </div>
         </div>
       </section>

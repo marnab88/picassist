@@ -16,6 +16,7 @@ const FEATURES: Record<BusinessType, string[]> = {
   vegetables: ['Hindi names understood: tamatar, pyaz, aloo', 'Collect from the stall or home delivery', "Today's rates in one tap", 'Repeat last basket in two taps'],
   salon: ['Appointment slots at the salon', 'Home service with stylist on the way', 'Final bill sent after the service', 'Review request after every visit'],
   gym: ['Free trial bookings in seconds', 'Plans and fees on WhatsApp', 'Trainer confirms every visit', 'Joining fee sent with UPI ID'],
+  other: ['Your own services and prices', 'Shop visits or home service', 'Time slots customers can pick', 'Bill, UPI ID and review at the end'],
 };
 
 const QUICK: Record<BusinessType, string[]> = {
@@ -24,6 +25,7 @@ const QUICK: Record<BusinessType, string[]> = {
   vegetables: ['Hi', '2 kg tamatar, 1 kg pyaz', 'aur 1 kg aloo', 'done', 'status'],
   salon: ['Hi', 'facial karwana hai', 'haircut', 'status', 'price list'],
   gym: ['Hi', 'free trial chahiye', 'kitna fees hai', 'status', 'timing?'],
+  other: ['Hi', 'repair chahiye', 'price list', 'status', 'timing?'],
 };
 
 const ago = (iso: string) => {
@@ -136,7 +138,7 @@ export default function Simulator() {
             <div className="sim-stats">
               <span><strong>0</strong> apps to install</span>
               <span><strong>24×7</strong> replies</span>
-              <span><strong>5</strong> business types</span>
+              <span><strong>Any</strong> local business</span>
               <span><strong>Hindi</strong> and Hinglish</span>
             </div>
           </div>

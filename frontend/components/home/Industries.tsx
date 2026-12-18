@@ -12,6 +12,15 @@ export default function Industries() {
   const [show, setShow] = useState(true);
   const [auto, setAuto] = useState(true);
   const remount = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const sectionRef = useRef<HTMLElement>(null);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.25 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const go = (id: string, isAuto: boolean) => {
     setPicked(id);
@@ -22,13 +31,13 @@ export default function Industries() {
   };
 
   useEffect(() => {
-    if (!auto) return;
+    if (!auto || !inView) return;
     const t = setInterval(() => {
       const i = PA_IND.findIndex((x) => x.id === picked);
       go(PA_IND[(i + 1) % PA_IND.length].id, true);
     }, 6000);
     return () => clearInterval(t);
-  }, [auto, picked]);
+  }, [auto, inView, picked]);
 
   useEffect(() => () => clearTimeout(remount.current), []);
 
@@ -46,12 +55,12 @@ export default function Industries() {
       bg: on ? '#0B1028' : '#FFFFFF', color: on ? '#FFFFFF' : '#0B1028',
       border: on ? '#0B1028' : x.id === 'other' ? '#F5A524' : '#EADFCB',
       iconColor: on ? '#F5A524' : '#B45309',
-      showBar: on && auto && show, pick: () => go(x.id, false),
+      showBar: on && auto && inView && show, pick: () => go(x.id, false),
     };
   });
 
   return (
-      <section id="industries" style={{ padding: "0 24px 96px" }}>
+      <section ref={sectionRef} id="industries" style={{ padding: "0 24px 96px" }}>
         <div style={{ maxWidth: "1200px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "28px" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "12px", maxWidth: "760px" }}>
             <p style={{ margin: "0", fontSize: "14px", fontWeight: "700", letterSpacing: "0.12em", textTransform: "uppercase", color: "#B45309" }}>Try it: tap your business</p>
@@ -69,7 +78,7 @@ export default function Industries() {
             </Fragment>))}
           </div>
     
-          {show && (<>
+          <Fragment key={picked}>
             <div className="pa-panel" style={{ background: "#0B1028", color: "#FFFFFF", borderRadius: "32px", padding: "40px", display: "flex", flexWrap: "wrap", gap: "40px", boxSizing: "border-box" }}>
               <div style={{ flex: "1 1 380px", minWidth: "0", display: "flex", flexDirection: "column", gap: "16px" }}>
                 <p style={{ margin: "0", fontSize: "13px", fontWeight: "700", letterSpacing: "0.12em", textTransform: "uppercase", color: "#F5A524" }}>{cur.name}</p>
@@ -105,7 +114,7 @@ export default function Industries() {
                 </div>
               </div>
             </div>
-          </>)}
+          </Fragment>
     
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "16px" }}>
             <p style={{ margin: "0", fontSize: "16px", color: "#4B5170" }}>Whatever you sell, Pia replies from your own services, prices and timings.</p>

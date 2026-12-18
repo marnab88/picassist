@@ -136,10 +136,36 @@ export function GymIcon(p: P) {
   );
 }
 
+export function OtherIcon(p: P) {
+  return (
+    <Wrap {...p} label="Any business">
+      <rect x="10" y="26" width="44" height="32" rx="3" fill="#F5F3FF" stroke="#7C3AED" strokeWidth="2.4" />
+      <rect x="15" y="36" width="15" height="22" rx="2" fill="#C4B5FD" stroke="#7C3AED" strokeWidth="2" />
+      <circle cx="27" cy="47" r="1.3" fill="#7C3AED" />
+      <g className="bi-sign">
+        <rect x="35" y="35" width="15" height="9" rx="2" fill="#10B981" />
+        <text x="42.5" y="41.8" textAnchor="middle" fontSize="5.4" fontWeight="800" fill="#FFFFFF" fontFamily="system-ui, sans-serif">OPEN</text>
+      </g>
+      <rect x="35" y="48" width="15" height="6" rx="1.5" fill="#DDD6FE" />
+      <g className="bi-awning">
+        <path d="M6 16 h52 l-3 12 H9 Z" fill="#8B5CF6" />
+        <path d="M14.7 16 l-1.6 12 h8.6 l0.9 -12 z M32 16 l0 12 h8.6 l-0.9 -12 z M49.3 16 l1.6 12 h3.1 l-3 -12 z" fill="#FFFFFF" opacity="0.9" />
+        <path d="M9 28 q4.3 4 8.6 0 q4.3 4 8.6 0 q4.3 4 8.6 0 q4.3 4 8.6 0 q4.3 4 8.6 0 q3 3 3 0" fill="#8B5CF6" />
+      </g>
+      <rect x="8" y="10" width="48" height="7" rx="3" fill="#6D28D9" />
+      <g fill="#FBBF24">
+        <path className="bi-twinkle" d="M58 6 l1.1 2.6 2.6 1.1 -2.6 1.1 -1.1 2.6 -1.1 -2.6 -2.6 -1.1 2.6 -1.1 z" />
+        <path className="bi-twinkle2" d="M5 33 l0.9 2.1 2.1 0.9 -2.1 0.9 -0.9 2.1 -0.9 -2.1 -2.1 -0.9 2.1 -0.9 z" />
+      </g>
+    </Wrap>
+  );
+}
+
 export const BIZ = {
   laundry: { Icon: LaundryIcon, label: 'Laundry', tag: 'Pickup, wash, deliver', color: '#3B82F6' },
   grocery: { Icon: GroceryIcon, label: 'Grocery', tag: 'Cart and home delivery', color: '#F5A524' },
   vegetables: { Icon: VegetablesIcon, label: 'Vegetables', tag: 'Fresh daily orders', color: '#22C55E' },
   salon: { Icon: SalonIcon, label: 'Salon', tag: 'Appointments, home service', color: '#EC4899' },
   gym: { Icon: GymIcon, label: 'Gym', tag: 'Trials and memberships', color: '#EF4444' },
+  other: { Icon: OtherIcon, label: 'Other Business', tag: 'Works for any business', color: '#8B5CF6' },
 } as const;

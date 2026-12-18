@@ -1,0 +1,180 @@
+{
+  "key": "other",
+  "name": "Other business",
+  "emoji": "🏪",
+  "orderPrefix": "B",
+  "itemsWord": "request",
+  "orderWord": "booking",
+  "intro": "I can share our services and prices, book a visit or a home service, and keep you updated at every step.",
+  "priceNote": "Prices are starting prices. We confirm the final price before we start.",
+  "bookButton": "Book now",
+  "bookWords": "book|order|appointment|visit|service|repair|enquiry|inquiry|chahiye|need|want|request",
+  "cart": false,
+  "fulfilment": {
+    "store": {
+      "enabled": true,
+      "button": "Visit the shop",
+      "summary": "Visit at the shop",
+      "label": "Visit",
+      "ownerLine": "At the shop"
+    },
+    "pickup": {
+      "enabled": true,
+      "button": "Home service",
+      "summary": "We come to your place",
+      "label": "Home visit",
+      "ownerLine": "Home visit"
+    }
+  },
+  "fulfilmentQuestion": "Would you like to visit us, or should we come to you?",
+  "slotFor": [
+    "store",
+    "pickup"
+  ],
+  "slotQuestion": {
+    "store": "When would you like to visit?",
+    "pickup": "When should our team come?"
+  },
+  "addressPrompt": "Please send the address where we should come: house number, street and a landmark. Or share your location 📍",
+  "services": [
+    {
+      "code": "CONSULT",
+      "name": "Consultation",
+      "unit": "",
+      "price": 0,
+      "description": "Talk to our expert",
+      "synonyms": [
+        "consultation",
+        "consult",
+        "advice",
+        "enquiry",
+        "inquiry",
+        "salah"
+      ]
+    },
+    {
+      "code": "STANDARD",
+      "name": "Standard service",
+      "unit": "",
+      "price": 499,
+      "description": "Our most popular service",
+      "synonyms": [
+        "standard",
+        "service",
+        "normal",
+        "basic"
+      ]
+    },
+    {
+      "code": "PREMIUM",
+      "name": "Premium service",
+      "unit": "",
+      "price": 999,
+      "description": "Extra care, priority slot",
+      "synonyms": [
+        "premium",
+        "special",
+        "priority"
+      ]
+    },
+    {
+      "code": "REPAIR",
+      "name": "Repair or quick fix",
+      "unit": "",
+      "price": 299,
+      "description": "Small jobs, done fast",
+      "synonyms": [
+        "repair",
+        "fix",
+        "theek",
+        "thik",
+        "mistri",
+        "kharab"
+      ]
+    },
+    {
+      "code": "PRODUCT",
+      "name": "Product order",
+      "unit": "",
+      "price": 0,
+      "description": "Tell us what you need",
+      "synonyms": [
+        "product",
+        "buy",
+        "purchase",
+        "item"
+      ]
+    },
+    {
+      "code": "CUSTOM",
+      "name": "Custom request",
+      "unit": "",
+      "price": 0,
+      "description": "Anything else",
+      "synonyms": [
+        "custom",
+        "other",
+        "something else",
+        "kuch aur"
+      ]
+    }
+  ],
+  "pipelines": {
+    "store": [
+      "placed",
+      "confirmed",
+      "completed"
+    ],
+    "pickup": [
+      "placed",
+      "confirmed",
+      "on_the_way",
+      "completed"
+    ]
+  },
+  "statusLabels": {
+    "placed": "Request received",
+    "confirmed": "Confirmed",
+    "on_the_way": "Team on the way",
+    "completed": "Completed",
+    "cancelled": "Cancelled"
+  },
+  "ownerActions": {
+    "confirmed": "Confirm",
+    "on_the_way": "On the way",
+    "completed": "Done"
+  },
+  "statusWords": {
+    "confirm": "confirmed",
+    "confirmed": "confirmed",
+    "ok": "confirmed",
+    "way": "on_the_way",
+    "otw": "on_the_way",
+    "on_the_way": "on_the_way",
+    "done": "completed",
+    "completed": "completed",
+    "complete": "completed",
+    "cancel": "cancelled",
+    "cancelled": "cancelled"
+  },
+  "billAt": "completed",
+  "shortcut": null,
+  "amountOn": [
+    "completed"
+  ],
+  "riderSteps": [
+    "on_the_way",
+    "completed"
+  ],
+  "riderNotices": {
+    "confirmed": "🧰 Home visit confirmed"
+  },
+  "staffLabel": "Field staff",
+  "customerUpdates": {
+    "confirmed_store": "✅ {name}, your booking *#{code}* is confirmed for *{slot}*.\n📍 {shop}, {address}\nReply *cancel* if you can't make it.",
+    "confirmed_pickup": "✅ {name}, your home visit *#{code}* is confirmed for *{slot}*. Our team will message you before coming.",
+    "on_the_way": "🛵 Our team is on the way for booking *#{code}*.",
+    "completed": "🎉 Thank you for choosing {shop}, {name}! Booking *#{code}* is complete.{amount}{review}",
+    "cancelled": "❌ Booking *#{code}* has been cancelled by the shop. Please call us to choose another time."
+  }
+}

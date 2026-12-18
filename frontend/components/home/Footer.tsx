@@ -68,6 +68,8 @@ export default function Footer() {
           ))}
         </div>
 
+        <div className="ft-mark" aria-hidden="true">PicAssist</div>
+
         <div className="ft-bottom">
           <span>© 2026 PicAssist · a product by <a href="https://picsoftware.in" target="_blank" rel="noopener noreferrer">picsoftware</a> · Made in India 🇮🇳</span>
           <span className="ft-legal">

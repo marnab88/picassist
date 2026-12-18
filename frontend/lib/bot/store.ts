@@ -3,6 +3,7 @@ import grocery from './templates/grocery.json';
 import vegetables from './templates/vegetables.json';
 import salon from './templates/salon.json';
 import gym from './templates/gym.json';
+import other from './templates/other.json';
 import type { BotStore, Customer, InMessage, Order, OutMessage, Service, ShopSettings, Template } from './types';
 
 export const TEMPLATES: Record<string, Template> = {
@@ -11,6 +12,7 @@ export const TEMPLATES: Record<string, Template> = {
   vegetables: vegetables as unknown as Template,
   salon: salon as unknown as Template,
   gym: gym as unknown as Template,
+  other: other as unknown as Template,
 };
 
 export type ThreadItem = { dir: 'in' | 'out'; at: string; in?: InMessage; inTitle?: string; out?: OutMessage };
@@ -88,6 +90,11 @@ const SHOPS: Record<string, ShopSeed> = {
     name: 'Iron Core Fitness', address: '2nd floor, Bajrakabati Road, Cuttack', hours: '5:30 am to 10 pm, Monday to Saturday', upiId: 'ironcore@upi',
     slots: ['06:00-07:00', '07:00-08:00', '08:00-09:00', '17:00-18:00', '18:00-19:00', '19:00-20:00'], closedDays: [0], staff: false,
     past: { fulfilment: 'store', service: 'TRIAL', slot: 'Mon, 7–8 am', amount: 0 },
+  },
+  other: {
+    name: 'Your Business', address: 'Main Market, Cuttack', hours: '9 am to 8 pm, Monday to Saturday', upiId: 'yourbusiness@upi',
+    slots: ['10:00-11:00', '12:00-13:00', '15:00-16:00', '17:00-18:00', '19:00-20:00'], closedDays: [0], staff: true,
+    past: { fulfilment: 'store', service: 'STANDARD', slot: 'Sat, 5–6 pm', amount: 499 },
   },
 };
 

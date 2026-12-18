@@ -2360,6 +2360,278 @@
      ]
     }
    ]
+  },
+  {
+   "name": "Other business: repair at home with field staff",
+   "template": "other",
+   "now": "2026-12-15T03:30:00Z",
+   "steps": [
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "Hi"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "Welcome to *Your Business*",
+        "May I know your name?"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "Rakesh"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Rakesh"
+       ],
+       "ids": [
+        "menu:book",
+        "menu:status",
+        "menu:prices"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "price list"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Consultation: Free",
+        "Repair or quick fix: ₹299"
+       ],
+       "ids": [
+        "menu:book",
+        "menu:main"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "repair chahiye"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "*Repair or quick fix*: ₹299",
+        "visit us, or should we come to you?"
+       ],
+       "ids": [
+        "ful:store",
+        "ful:pickup",
+        "menu:main"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "ful:pickup"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "where we should come"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "text",
+      "text": "Flat 7, Sector 6, CDA, Cuttack"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "list",
+       "contains": [
+        "When should our team come?"
+       ],
+       "rows": [
+        "slot:2026-12-15:10:00-11:00",
+        "slot:2026-12-15:12:00-13:00",
+        "slot:2026-12-15:15:00-16:00",
+        "slot:2026-12-15:17:00-18:00",
+        "slot:2026-12-15:19:00-20:00",
+        "slot:2026-12-16:10:00-11:00"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "slot:2026-12-15:15:00-16:00"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Home visit: Today, 3–4 pm",
+        "Sector 6"
+       ],
+       "ids": [
+        "confirm:yes",
+        "confirm:no"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "confirm:yes"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Booking *#B1002* is confirmed!"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "New booking",
+        "Home visit: Today, 3–4 pm"
+       ],
+       "ids": [
+        "o:B1002:confirmed",
+        "o:B1002:cancelled"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000001",
+     "send": {
+      "type": "button",
+      "id": "o:B1002:confirmed"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "home visit *#B1002* is confirmed for *Today, 3–4 pm*"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "Confirmed"
+       ],
+       "ids": [
+        "o:B1002:on_the_way",
+        "o:B1002:cancelled"
+       ]
+      },
+      {
+       "to": "919000000002",
+       "type": "buttons",
+       "contains": [
+        "Home visit confirmed"
+       ],
+       "ids": [
+        "o:B1002:on_the_way"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000002",
+     "send": {
+      "type": "button",
+      "id": "o:B1002:on_the_way"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "team is on the way"
+       ]
+      },
+      {
+       "to": "919000000002",
+       "type": "buttons",
+       "contains": [
+        "Team on the way"
+       ],
+       "ids": [
+        "o:B1002:completed"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "now *Team on the way*"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919000000001",
+     "send": {
+      "type": "text",
+      "text": "B1002 done 650"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "text",
+       "contains": [
+        "Thank you for choosing Your Business, Rakesh!",
+        "₹650",
+        "review"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "Status: *Completed* · ₹650"
+       ]
+      }
+     ]
+    }
+   ]
   }
  ],
  "shops": {
@@ -2742,6 +3014,81 @@
      "slotLabel": "Mon, 6–8 pm",
      "status": "completed",
      "amount": 0,
+     "createdAt": "2026-12-08T05:00:00Z",
+     "updatedAt": "2026-12-10T05:00:00Z",
+     "history": [
+      {
+       "status": "placed",
+       "at": "2026-12-08T05:00:00Z",
+       "by": "customer"
+      },
+      {
+       "status": "completed",
+       "at": "2026-12-10T05:00:00Z",
+       "by": "owner"
+      }
+     ]
+    }
+   ],
+   "seq": 1001
+  },
+  "other": {
+   "settings": {
+    "name": "Your Business",
+    "template": "other",
+    "address": "Main Market, Cuttack",
+    "mapsUrl": "https://maps.google.com/?q=Cuttack",
+    "hours": "9 am to 8 pm, Monday to Saturday",
+    "upiId": "yourbusiness@upi",
+    "reviewUrl": "https://g.page/r/other/review",
+    "ownerPhones": [
+     "919000000001"
+    ],
+    "riderPhones": [
+     "919000000002"
+    ],
+    "pickupSlots": [
+     "10:00-11:00",
+     "12:00-13:00",
+     "15:00-16:00",
+     "17:00-18:00",
+     "19:00-20:00"
+    ],
+    "closedDays": [
+     0
+    ],
+    "utcOffsetMinutes": 330,
+    "pickupEnabled": true,
+    "storeEnabled": true
+   },
+   "customers": [
+    {
+     "phone": "919811100002",
+     "name": "Priya Das",
+     "address": "Flat 2B, Lake View Apartments, Cuttack",
+     "lat": null,
+     "lng": null,
+     "state": "idle",
+     "ctx": {},
+     "lastOrderCode": "B1001",
+     "createdAt": "2026-11-20T05:00:00Z",
+     "lastInboundAt": "2026-12-08T05:00:00Z"
+    }
+   ],
+   "orders": [
+    {
+     "code": "B1001",
+     "phone": "919811100002",
+     "customerName": "Priya Das",
+     "serviceCode": "STANDARD",
+     "serviceName": "Standard service",
+     "unit": "",
+     "unitPrice": 499,
+     "fulfilment": "store",
+     "address": null,
+     "slotLabel": "Mon, 6–8 pm",
+     "status": "completed",
+     "amount": 499,
      "createdAt": "2026-12-08T05:00:00Z",
      "updatedAt": "2026-12-10T05:00:00Z",
      "history": [

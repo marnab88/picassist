@@ -13,7 +13,7 @@ const PREFIX = 'picassist_bot_demo_v2_';
 const ACTIVE = 'picassist_bot_demo_shop';
 const EVENT = 'picassist-bot-demo';
 
-export const BUSINESS_TYPES = ['laundry', 'grocery', 'vegetables', 'salon', 'gym'] as const;
+export const BUSINESS_TYPES = ['laundry', 'grocery', 'vegetables', 'salon', 'gym', 'other'] as const;
 export type BusinessType = (typeof BUSINESS_TYPES)[number];
 
 let current: BusinessType = 'laundry';
