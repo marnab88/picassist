@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Pia from '../Pia';
 import Phone from './Phone';
+import Footer from '../home/Footer';
 import { BIZ } from './BizIcons';
 import { BUSINESS_TYPES, demo, type BotData, type BusinessType } from '@/lib/bot/demo';
 import { displayPhone } from '@/lib/bot/engine';
@@ -268,18 +269,8 @@ export default function Simulator() {
           ))}
         </section>
 
-        <section className="sim-cta">
-          <div className="su-float" style={{ flex: 'none' }}><Pia mood="booked" size={110} /></div>
-          <div style={{ flex: '1 1 320px', minWidth: 0 }}>
-            <h2>Put Pia on your shop's WhatsApp number</h2>
-            <p>Live in a day. Your customers keep using WhatsApp; you stop missing orders.</p>
-          </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <a href="/signup" className="sim-btn">Start free trial</a>
-            <a href="https://wa.me/917978742766?text=Hi%2C%20I%20saw%20the%20PicAssist%20demo" target="_blank" rel="noopener noreferrer" className="sim-btn ghost">Talk to us on WhatsApp</a>
-          </div>
-        </section>
       </main>
+      <div style={{ position: 'relative', zIndex: 1 }}><Footer /></div>
     </div>
   );
 }
