@@ -144,3 +144,27 @@ Contact details on the site: info@picassist.in, +91 79787 42766, +91 98612 14269
 - Font: Plus Jakarta Sans (loaded with `next/font`)
 - Mascot: Pia, `frontend/components/Pia.tsx` (poses: wave, booked, thinking, night)
 - Logo: `frontend/public/logo.svg`, favicon `frontend/app/icon.svg`
+
+## Live WhatsApp pilot (Vercel) — Wishper now, Meta later
+
+The bot also runs live on Vercel, for one shop number, without the Laravel backend:
+
+| Route | What it does |
+|---|---|
+| `POST /api/wishper/webhook` | Wishper inbound webhook (`message_received`), checks `x-signature`, runs the bot, replies through Wishper `/v2/send` |
+| `GET/POST /api/whatsapp/webhook` | Meta Cloud API webhook (verify + messages), used once the channel is switched to Meta |
+| `/superadmin` | Switch channel (Wishper ↔ Meta), set the shop, send a test, see orders and the message log |
+
+Wishper has no WhatsApp buttons or lists, so in Wishper mode the bot sends numbered options and maps a reply such as `2` back to the choice (`frontend/lib/live/textmode.ts`). Customers type their address instead of sharing a pin.
+
+Vercel environment variables:
+
+| Name | Value |
+|---|---|
+| `SUPERADMIN_KEY` | Any long random string; you type it to open `/superadmin` |
+| `WISHPER_API_KEY` | From Wishper → API Keys |
+| `WISHPER_SESSION` | Optional: the session code of the shop number (defaults to the first connected one) |
+| `WISHPER_WEBHOOK_SECRET` | Same secret you type in Wishper → Webhooks |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Added automatically by Vercel's Upstash Redis integration (keeps orders between requests) |
+| `WHATSAPP_CHANNEL` | Optional default before anything is saved: `wishper` (default) or `meta` |
+| `META_ACCESS_TOKEN`, `META_PHONE_NUMBER_ID`, `META_APP_SECRET`, `META_VERIFY_TOKEN` | Later, for the Meta Cloud API channel |
