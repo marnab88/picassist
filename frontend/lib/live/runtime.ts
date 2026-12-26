@@ -28,6 +28,11 @@ async function log(t: Tenant | null, e: Omit<LogEntry, 'at' | 'tenant' | 'tenant
   ]).catch(() => {});
 }
 
+/** A platform-level note in the live feed (e.g. a rejected webhook call). */
+export async function logSystem(channel: ChannelName, phone: string, text: string) {
+  await log(null, { dir: 'error', channel, phone: phone || '–', text });
+}
+
 async function withLock<T>(id: string, fn: () => Promise<T>): Promise<T> {
   const until = Date.now() + 8000;
   while (!(await kv.claim(TK.lock(id), 20000))) {
