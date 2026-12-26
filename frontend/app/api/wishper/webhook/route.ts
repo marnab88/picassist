@@ -12,7 +12,7 @@ export const maxDuration = 60;
  * Wishper posts { event: "message_received", mobile, push_name, message, wa_message_id, ... } signed with
  * x-signature = HMAC-SHA256(body, secret). We answer at once and send the bot's replies through /v2/send.
  */
-type WishperEvent = { event?: string; mobile?: string; push_name?: string; message?: string; message_type?: string; wa_message_id?: string };
+type WishperEvent = { event?: string; session_code?: string; mobile?: string; push_name?: string; message?: string; message_type?: string; wa_message_id?: string };
 
 function signed(raw: string, sig: string | null) {
   if (!env.wishperSecret) return true; // no secret configured: accept (set one before going live)
@@ -35,9 +35,9 @@ export async function POST(req: Request) {
   try { ev = JSON.parse(raw) as WishperEvent; } catch { return NextResponse.json({ success: false, message: 'Bad JSON' }, { status: 400 }); }
 
   if (ev.event === 'message_received' && ev.mobile && (ev.message || '').trim()) {
-    const { mobile, message, wa_message_id } = ev;
+    const { mobile, message, wa_message_id, session_code } = ev;
     after(async () => {
-      try { await handleInbound('wishper', mobile, message!, wa_message_id ? `w:${wa_message_id}` : undefined); }
+      try { await handleInbound('wishper', session_code, mobile, message!, wa_message_id ? `w:${wa_message_id}` : undefined); }
       catch (e) { console.error('PicAssist wishper webhook', e); }
     });
   }

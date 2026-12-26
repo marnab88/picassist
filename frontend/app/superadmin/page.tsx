@@ -1,8 +1,6 @@
-import type { Metadata } from 'next';
-import SuperAdmin from '@/components/admin/SuperAdmin';
+import AdminShell from '@/components/admin/AdminShell';
+import Dashboard from '@/components/admin/Dashboard';
 
-export const metadata: Metadata = { title: 'Super admin | PicAssist', robots: { index: false, follow: false } };
-
-export default function SuperAdminPage() {
-  return <SuperAdmin />;
+export default function SuperAdminHome() {
+  return <AdminShell><Dashboard /></AdminShell>;
 }

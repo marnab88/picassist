@@ -46,16 +46,16 @@ export async function POST(req: Request) {
     const a = Buffer.from(want); const b = Buffer.from(sig);
     if (a.length !== b.length || !timingSafeEqual(a, b)) return new Response('Bad signature', { status: 401 });
   }
-  let body: { entry?: { changes?: { value?: { messages?: MetaMsg[] } }[] }[] };
+  let body: { entry?: { changes?: { value?: { messages?: MetaMsg[]; metadata?: { phone_number_id?: string } } }[] }[] };
   try { body = JSON.parse(raw); } catch { return new Response('Bad JSON', { status: 400 }); }
 
-  const msgs = (body.entry || []).flatMap((e) => (e.changes || []).flatMap((c) => c.value?.messages || []));
+  const msgs = (body.entry || []).flatMap((e) => (e.changes || []).flatMap((c) => (c.value?.messages || []).map((m) => ({ m, pid: c.value?.metadata?.phone_number_id }))));
   if (msgs.length) {
     after(async () => {
-      for (const m of msgs) {
+      for (const { m, pid } of msgs) {
         const em = toEngine(m);
         if (!em) continue;
-        try { await handleInbound('meta', m.from, em, `m:${m.id}`); } catch (e) { console.error('PicAssist meta webhook', e); }
+        try { await handleInbound('meta', pid, m.from, em, `m:${m.id}`); } catch (e) { console.error('PicAssist meta webhook', e); }
       }
     });
   }

@@ -16,16 +16,16 @@ export const env = {
 };
 
 export function channelReady(c: ChannelName) {
-  return c === 'wishper' ? Boolean(env.wishperKey) : Boolean(env.metaToken && env.metaPhoneId);
+  return c === 'wishper' ? Boolean(env.wishperKey) : Boolean(env.metaToken);
 }
 
 /** Wishper: plain text only. */
-export async function sendWishper(to: string, text: string): Promise<string> {
+export async function sendWishper(to: string, text: string, session?: string): Promise<string> {
   if (!env.wishperKey) throw new Error('WISHPER_API_KEY is not set');
   const res = await fetch(`${env.wishperBase}/v2/send`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-api-key': env.wishperKey },
-    body: JSON.stringify({ recipient: to, text, ...(env.wishperSession ? { session: env.wishperSession } : {}) }),
+    body: JSON.stringify({ recipient: to, text, ...((session || env.wishperSession) ? { session: session || env.wishperSession } : {}) }),
     cache: 'no-store',
   });
   const j = (await res.json().catch(() => ({}))) as { success?: boolean; message?: string; data?: { message_id?: string } };
@@ -55,9 +55,9 @@ export function metaPayload(to: string, m: OutMessage) {
   return { ...base, type: 'text', text: { body: cut(m.text, 4096), preview_url: true } };
 }
 
-export async function sendMeta(to: string, m: OutMessage): Promise<string> {
-  if (!channelReady('meta')) throw new Error('META_ACCESS_TOKEN / META_PHONE_NUMBER_ID are not set');
-  const res = await fetch(`https://graph.facebook.com/${env.metaVersion}/${env.metaPhoneId}/messages`, {
+export async function sendMeta(to: string, m: OutMessage, phoneNumberId?: string): Promise<string> {
+  if (!env.metaToken || !(phoneNumberId || env.metaPhoneId)) throw new Error('META_ACCESS_TOKEN / META_PHONE_NUMBER_ID are not set');
+  const res = await fetch(`https://graph.facebook.com/${env.metaVersion}/${phoneNumberId || env.metaPhoneId}/messages`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.metaToken}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(metaPayload(to, m)),

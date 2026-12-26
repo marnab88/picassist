@@ -45,6 +45,9 @@ async function run(cmd: Cmd): Promise<unknown> {
       return 'OK';
     }
     case 'DEL': return mem.delete(k) ? 1 : 0;
+    case 'INCR': { const n = Number(memGet(k) || 0) + 1; const e = mem.get(k); mem.set(k, { v: String(n), exp: e?.exp || 0 }); return n; }
+    case 'EXPIRE': { const e = mem.get(k); if (e) e.exp = Date.now() + Number(rest[0]) * 1000; return e ? 1 : 0; }
+    case 'MGET': return [k, ...rest].map((x) => memGet(x));
     case 'LPUSH': { const l = JSON.parse(memGet(k) || '[]') as string[]; l.unshift(...rest.reverse()); mem.set(k, { v: JSON.stringify(l), exp: 0 }); return l.length; }
     case 'LTRIM': { const l = JSON.parse(memGet(k) || '[]') as string[]; mem.set(k, { v: JSON.stringify(l.slice(Number(rest[0]), Number(rest[1]) + 1)), exp: 0 }); return 'OK'; }
     case 'LRANGE': { const l = JSON.parse(memGet(k) || '[]') as string[]; const end = Number(rest[1]); return l.slice(Number(rest[0]), end < 0 ? undefined : end + 1); }
@@ -61,6 +64,19 @@ export const kv = {
     await run(ttlSeconds ? ['SET', key, JSON.stringify(value), 'EX', ttlSeconds] : ['SET', key, JSON.stringify(value)]);
   },
   async del(key: string) { await run(['DEL', key]); },
+  /** Adds one; sets the expiry when the key is new. */
+  async incr(key: string, ttlSeconds?: number): Promise<number> {
+    const n = Number(await run(['INCR', key]));
+    if (ttlSeconds && n === 1) await run(['EXPIRE', key, ttlSeconds]);
+    return n;
+  },
+  /** Raw string values (counters), null when missing. */
+  async mgetRaw(keys: string[]): Promise<(string | null)[]> {
+    if (!keys.length) return [];
+    const out: (string | null)[] = [];
+    for (let i = 0; i < keys.length; i += 200) out.push(...(((await run(['MGET', ...keys.slice(i, i + 200)])) as (string | null)[]) || []));
+    return out;
+  },
   /** True if the key was free (and is now taken). */
   async claim(key: string, ttlMs: number): Promise<boolean> {
     return (await run(['SET', key, '1', 'NX', 'PX', ttlMs])) === 'OK';
