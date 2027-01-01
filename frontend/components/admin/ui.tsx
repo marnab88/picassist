@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { Day, LogEntry, TenantStatus } from './api';
 
 export const PLAN_INFO = { starter: { name: 'Starter', price: 1299 }, growth: { name: 'Growth', price: 3499 }, pro: { name: 'Pro', price: 8999 } } as const;
@@ -12,6 +12,9 @@ export const BIZ: Record<string, { label: string; emoji: string; color: string }
   salon: { label: 'Salon', emoji: '💇', color: '#E0457B' },
   gym: { label: 'Gym', emoji: '🏋️', color: '#F2711C' },
   other: { label: 'Other business', emoji: '🏪', color: '#8B5CF6' },
+  clinic: { label: 'Clinic', emoji: '🩺', color: '#0EA5E9' },
+  coaching: { label: 'Coaching institute', emoji: '🎓', color: '#F59E0B' },
+  realestate: { label: 'Real estate', emoji: '🏠', color: '#10B981' },
 };
 
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -103,7 +106,9 @@ export function useToast() {
   const [t, setT] = useState<{ text: string; err?: boolean } | null>(null);
   useEffect(() => { if (!t) return; const h = setTimeout(() => setT(null), 3200); return () => clearTimeout(h); }, [t]);
   const node = t ? <div className={`ad-toast ${t.err ? 'err' : ''}`} role="status">{t.text}</div> : null;
-  return { node, ok: (text: string) => setT({ text }), err: (text: string) => setT({ text, err: true }) };
+  const ok = useCallback((text: string) => setT({ text }), []);
+  const err = useCallback((text: string) => setT({ text, err: true }), []);
+  return { node, ok, err };
 }
 
 export function Modal({ title, sub, children, onClose }: { title: string; sub?: string; children: ReactNode; onClose: () => void }) {

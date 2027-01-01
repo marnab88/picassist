@@ -15,9 +15,11 @@ type Detail = {
   settings: { name: string; address: string; hours: string; upiId?: string; reviewUrl?: string; ownerPhones: string[]; riderPhones: string[]; pickupSlots: string[]; closedDays: number[] };
   services: Service[]; orders: Order[]; customers: Customer[]; stats: TenantStats; days: Day[]; log: LogEntry[];
   template: { key: string; name: string; emoji: string; orderWord: string }; status: Status;
+  appointment: boolean; logins: Login[]; crmStats: { leads: number; contacts: number; appointments: number; handoffs: number };
 };
+type Login = { username: string; name: string; role: 'admin' | 'receptionist' | 'staff'; active: boolean; createdAt: string; lastLoginAt: string | null };
 
-const TABS = ['Overview', 'Business', 'WhatsApp', 'Shop & services', 'Orders', 'Customers', 'Messages', 'Danger zone'] as const;
+const TABS = ['Overview', 'Business', 'WhatsApp', 'Business app', 'Shop & services', 'Orders', 'Customers', 'Messages', 'Danger zone'] as const;
 type Tab = (typeof TABS)[number];
 
 const dateInput = (iso: string | null) => (iso ? new Date(iso).toISOString().slice(0, 10) : '');
@@ -44,6 +46,7 @@ export default function TenantDetail() {
   const [svc, setSvc] = useState<Service[]>([]);
   const [testTo, setTestTo] = useState('');
   const [confirm, setConfirm] = useState<'reset' | 'delete' | null>(null);
+  const [nl, setNl] = useState({ name: '', username: '', password: '', role: 'admin' });
   const [typed, setTyped] = useState('');
 
   function fill(x: Detail) {
@@ -96,6 +99,7 @@ export default function TenantDetail() {
           </div>
         </div>
         <div className="ad-head-r">
+          <button className="ad-btn ghost" disabled={busy} onClick={async () => { try { await api(`/tenants/${id}`, { method: 'POST', body: { action: 'impersonate' } }); window.open('/app', '_blank'); } catch (e) { toast.err((e as Error).message); } }}>↗ Open business app</button>
           {t.status === 'suspended'
             ? <button className="ad-btn green" disabled={busy} onClick={() => void patch({ status: 'active' }, 'Tenant activated')}>Activate</button>
             : <button className="ad-btn ghost" disabled={busy} onClick={() => void patch({ status: 'suspended' }, 'Tenant suspended. The bot stops replying.')}>Suspend</button>}
@@ -212,6 +216,43 @@ export default function TenantDetail() {
         </div>
       )}
 
+      {tab === 'Business app' && (
+        <div className="ad-grid">
+          <div className="ad-kpis">
+            <Kpi icon="✨" color="#3B6BF5" label="Leads" value={num(d.crmStats.leads)} foot={`${num(d.crmStats.contacts)} contacts`} />
+            <Kpi icon="📅" color="#0E9F6E" label="Appointments" value={num(d.crmStats.appointments)} foot={d.appointment ? 'Booking engine on' : 'Ordering business'} />
+            <Kpi icon="👤" color="#F59E0B" label="Chats with a person" value={num(d.crmStats.handoffs)} foot="Bot paused in these" />
+            <Kpi icon="🔑" color="#8B5CF6" label="Logins" value={d.logins.length} foot="People who can sign in" />
+          </div>
+          <section className="ad-card">
+            <h2>Business logins</h2>
+            <p className="sub">The shop's own team signs in at <code>/app/login</code> to use the inbox, leads, calendar and automation. Create the first admin here; they can add their own team.</p>
+            {d.logins.length === 0 ? <div className="ad-empty"><b>No logins yet</b>Create an admin login for the owner below.</div> : (
+              <div className="ad-table-wrap" style={{ marginBottom: 16 }}><table className="ad-table">
+                <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Last sign-in</th><th /></tr></thead>
+                <tbody>{d.logins.map((u) => (
+                  <tr key={u.username} style={{ opacity: u.active ? 1 : 0.5 }}><td><b>{u.name}</b></td><td>@{u.username}</td><td><span className="ad-badge cap plain">{u.role}</span></td><td>{ago(u.lastLoginAt)}</td>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      <button className="ad-btn ghost sm" onClick={() => { const pw = prompt(`New password for @${u.username} (8+ characters with a number):`); if (pw) void action({ action: 'updateLogin', username: u.username, password: pw }, 'Password reset'); }}>Reset password</button>{' '}
+                      <button className="ad-btn ghost sm" onClick={() => void action({ action: 'updateLogin', username: u.username, active: !u.active }, u.active ? 'Login disabled' : 'Login enabled')}>{u.active ? 'Disable' : 'Enable'}</button>{' '}
+                      <button className="ad-btn danger sm" onClick={() => { if (window.confirm(`Delete @${u.username}?`)) void action({ action: 'deleteLogin', username: u.username }, 'Login deleted'); }}>Delete</button>
+                    </td></tr>
+                ))}</tbody>
+              </table></div>
+            )}
+            <form onSubmit={async (e) => { e.preventDefault(); if (await action({ action: 'createLogin', ...nl }, `@${nl.username} can now sign in at /app/login`)) setNl({ name: '', username: '', password: '', role: 'admin' }); }}>
+              <div className="ad-form">
+                <label>Name<input value={nl.name} onChange={(e) => setNl({ ...nl, name: e.target.value })} placeholder={t.ownerName || 'Owner name'} required /></label>
+                <label>Username<input value={nl.username} onChange={(e) => setNl({ ...nl, username: e.target.value.toLowerCase().replace(/\s/g, '') })} placeholder={t.id.replace(/-/g, '')} required autoComplete="off" /></label>
+                <label>Role<select value={nl.role} onChange={(e) => setNl({ ...nl, role: e.target.value })}><option value="admin">Admin (owner)</option><option value="receptionist">Receptionist</option><option value="staff">Staff</option></select></label>
+                <label>Temporary password <em>8+ characters with a number</em><input type="password" value={nl.password} onChange={(e) => setNl({ ...nl, password: e.target.value })} required autoComplete="new-password" /></label>
+              </div>
+              <div className="ad-actions"><button className="ad-btn amber" disabled={busy}>Create login</button></div>
+            </form>
+          </section>
+        </div>
+      )}
+
       {tab === 'Shop & services' && (
         <div className="ad-grid">
           <section className="ad-card">
@@ -240,7 +281,7 @@ export default function TenantDetail() {
             </div>
           </section>
           <section className="ad-card">
-            <h2>Services and prices</h2><p className="sub">{d.template.emoji} {d.template.name} template. Untick a service to hide it from customers.</p>
+            <h2>Services and prices</h2><p className="sub">{d.appointment ? <>Appointment services, staff and hours are managed in the business app (Services &amp; staff). Use <b>Open business app</b> above.</> : <>{d.template.emoji} {d.template.name} template. Untick a service to hide it from customers.</>}</p>
             <div className="ad-table-wrap">
               <table className="ad-table">
                 <thead><tr><th>On</th><th>Service</th><th>Unit</th><th style={{ width: 160 }}>Price (₹)</th></tr></thead>

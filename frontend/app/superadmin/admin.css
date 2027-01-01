@@ -11,6 +11,7 @@
 
 /* buttons */
 .ad-btn{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:10px;padding:9px 15px;font-weight:700;background:var(--ink);color:#fff;transition:transform .1s,opacity .15s;white-space:nowrap}
+.ad-root a.ad-btn{color:#fff}.ad-root a.ad-btn.ghost{color:var(--ink)}.ad-root a.ad-btn.amber{color:#1B1300}.ad-root a.ad-btn.danger{color:#B42328}
 .ad-btn:hover{opacity:.92}.ad-btn:active{transform:translateY(1px)}.ad-btn:disabled{opacity:.5;cursor:default}
 .ad-btn.amber{background:var(--amber);color:#1B1300}.ad-btn.green{background:var(--green)}.ad-btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
 .ad-btn.danger{background:#FDECEC;color:#B42328}.ad-btn.sm{padding:6px 11px;font-size:13px;border-radius:8px}
