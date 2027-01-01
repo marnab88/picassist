@@ -6,5 +6,5 @@ import './biz.css';
 export const metadata: Metadata = { title: 'PicAssist', robots: { index: false, follow: false } };
 
 export default function BizLayout({ children }: { children: ReactNode }) {
-  return <div className="ad-root">{children}</div>;
+  return <div className="ux-root">{children}</div>;
 }

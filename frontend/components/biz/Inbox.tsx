@@ -86,15 +86,15 @@ export default function Inbox() {
         <div className="bz-list">
           <div className="bz-list-top">
             <input placeholder="Search name, number, message" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search chats" />
-            <div className="ad-seg" style={{ width: '100%' }}>
+            <div className="ux-seg" style={{ width: '100%' }}>
               {([['all', 'All'], ['reply', 'Needs reply'], ['bot', 'Bot'], ['mine', 'Mine']] as const).map(([k, l]) => (
                 <button key={k} className={filter === k ? 'on' : ''} style={{ flex: 1, padding: '6px 4px' }} onClick={() => setFilter(k)}>{l}</button>
               ))}
             </div>
           </div>
           <div className="bz-list-items">
-            {!convs ? <div style={{ padding: 14 }}><div className="ad-skel" style={{ height: 300 }} /></div> : shown.length === 0 ? (
-              <div className="ad-empty"><b>{convs.length ? 'Nothing here' : 'No chats yet'}</b>{convs.length ? 'Try another filter.' : 'Chats appear as soon as customers message your WhatsApp number.'}</div>
+            {!convs ? <div style={{ padding: 14 }}><div className="ux-skel" style={{ height: 300 }} /></div> : shown.length === 0 ? (
+              <div className="ux-empty"><b>{convs.length ? 'Nothing here' : 'No chats yet'}</b>{convs.length ? 'Try another filter.' : 'Chats appear as soon as customers message your WhatsApp number.'}</div>
             ) : shown.map((v) => (
               <button key={v.phone} className={`bz-conv ${sel === v.phone ? 'on' : ''}`} onClick={() => { setSel(v.phone); setCtx(false); history.replaceState(null, '', `?c=${v.phone}`); }}>
                 <span className="bz-av" style={{ background: colorOf(v.phone) }}>{initials(v.name || v.phone.slice(-2))}</span>
@@ -114,17 +114,17 @@ export default function Inbox() {
         </div>
 
         <div className="bz-chat">
-          {!sel ? <div className="bz-empty-chat"><div><div style={{ fontSize: 44 }}>💬</div><b>Pick a chat</b><p className="ad-small">The bot answers automatically. Take over any chat to reply yourself.</p></div></div> : !th ? <div className="bz-empty-chat"><div className="ad-skel" style={{ width: '80%', height: 300 }} /></div> : (
+          {!sel ? <div className="bz-empty-chat"><div><div style={{ fontSize: 44 }}>💬</div><b>Pick a chat</b><p className="ux-small">The bot answers automatically. Take over any chat to reply yourself.</p></div></div> : !th ? <div className="bz-empty-chat"><div className="ux-skel" style={{ width: '80%', height: 300 }} /></div> : (
             <>
               <div className="bz-chat-head">
-                <button className="ad-btn ghost sm bz-back" onClick={() => { setSel(null); history.replaceState(null, '', '?'); }}>←</button>
+                <button className="ux-btn ghost sm bz-back" onClick={() => { setSel(null); history.replaceState(null, '', '?'); }}>←</button>
                 <span className="bz-av" style={{ background: colorOf(th.contact.phone) }}>{initials(th.contact.name || th.contact.phone.slice(-2))}</span>
                 <div className="grow"><b>{th.contact.name || phoneFmt(th.contact.phone)}</b><small>{phoneFmt(th.contact.phone)} · {SOURCE_LABEL[th.contact.source] || th.contact.source}</small></div>
                 {human
-                  ? <button className="ad-btn ghost sm" disabled={busy} onClick={() => void act({ action: 'resume', version: c?.version }, 'The bot is answering again')}>🤖 Hand back to bot</button>
-                  : <button className="ad-btn sm" disabled={busy} onClick={() => void act({ action: 'takeover', version: c?.version }, 'You are handling this chat. The bot is paused.')}>👤 Take over</button>}
-                {tenant.appointment && <button className="ad-btn amber sm" onClick={() => setBooking(true)}>📅 Book</button>}
-                <button className="ad-btn ghost sm bz-info-btn" onClick={() => setCtx(!ctx)} title="Customer details">ⓘ Details</button>
+                  ? <button className="ux-btn ghost sm" disabled={busy} onClick={() => void act({ action: 'resume', version: c?.version }, 'The bot is answering again')}>🤖 Hand back to bot</button>
+                  : <button className="ux-btn sm" disabled={busy} onClick={() => void act({ action: 'takeover', version: c?.version }, 'You are handling this chat. The bot is paused.')}>👤 Take over</button>}
+                {tenant.appointment && <button className="ux-btn amber sm" onClick={() => setBooking(true)}>📅 Book</button>}
+                <button className="ux-btn ghost sm bz-info-btn" onClick={() => setCtx(!ctx)} title="Customer details">ⓘ Details</button>
               </div>
               {human ? <div className="bz-banner human">👤 {c?.ownerUser === 'bot' ? 'The bot handed this chat to your team and is staying quiet. No one has replied yet.' : `${c?.ownerUser === user.username ? 'You are' : `${c?.ownerUser} is`} handling this chat. The bot stays quiet until it’s handed back.`}{c?.handoffReason ? ` Reason: ${c.handoffReason}.` : ''}</div>
                 : <div className="bz-banner bot">🤖 The bot is answering. Sending a reply takes the chat over.</div>}
@@ -147,11 +147,11 @@ export default function Inbox() {
                 })}
               </div>
               <div className="bz-compose">
-                {needTemplate && <div className="ad-msg warn" style={{ margin: 0 }}>It’s been more than 24 hours since this customer wrote. WhatsApp allows only an approved template, so your text will be sent inside it.</div>}
+                {needTemplate && <div className="ux-msg warn" style={{ margin: 0 }}>It’s been more than 24 hours since this customer wrote. WhatsApp allows only an approved template, so your text will be sent inside it.</div>}
                 <div className="bz-compose-row">
                   <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={human ? 'Type a reply…' : 'Type a reply (this takes over from the bot)…'} aria-label="Reply"
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(needTemplate); } }} />
-                  <button className="ad-btn green" disabled={busy || !text.trim()} onClick={() => void send(needTemplate)}>{needTemplate ? 'Send template' : 'Send'}</button>
+                  <button className="ux-btn green" disabled={busy || !text.trim()} onClick={() => void send(needTemplate)}>{needTemplate ? 'Send template' : 'Send'}</button>
                 </div>
               </div>
             </>
@@ -160,7 +160,7 @@ export default function Inbox() {
 
         <aside className="bz-side">
           {ctx && <button className="bz-x" style={{ justifySelf: 'end' }} onClick={() => setCtx(false)} aria-label="Close">×</button>}
-          {!th ? <p className="ad-small">Customer details appear here.</p> : (
+          {!th ? <p className="ux-small">Customer details appear here.</p> : (
             <>
               <div>
                 <h3>Customer</h3>
@@ -170,7 +170,7 @@ export default function Inbox() {
                   <div><span>WhatsApp consent</span><b style={{ color: th.contact.consent.optIn ? '#0B7A55' : '#B42328' }}>{th.contact.consent.optIn ? 'Yes' : 'No'}</b></div>
                   <div><span>First contact</span><b>{new Date(th.contact.createdAt).toLocaleDateString('en-IN')}</b></div>
                 </div>
-                {!th.contact.consent.optIn && <button className="ad-btn ghost sm" style={{ marginTop: 8 }} onClick={() => { if (confirm('Record that this customer agreed to WhatsApp reminders?')) void act({ action: 'optin', note: 'Customer agreed, recorded from inbox' }, 'Consent recorded'); }}>Record consent</button>}
+                {!th.contact.consent.optIn && <button className="ux-btn ghost sm" style={{ marginTop: 8 }} onClick={() => { if (confirm('Record that this customer agreed to WhatsApp reminders?')) void act({ action: 'optin', note: 'Customer agreed, recorded from inbox' }, 'Consent recorded'); }}>Record consent</button>}
               </div>
               {th.lead && <div>
                 <h3>Lead {th.lead.id}</h3>
@@ -182,12 +182,12 @@ export default function Inbox() {
                   {Object.entries(th.lead.answers).map(([k, v]) => <div key={k}><span>{k[0].toUpperCase() + k.slice(1)}</span><b style={{ textAlign: 'right' }}>{v}</b></div>)}
                   {th.lead.orderCodes.length > 0 && <div><span>Orders</span><b>#{th.lead.orderCodes.join(', #')}</b></div>}
                 </div>
-                <a className="ad-btn ghost sm" style={{ marginTop: 10 }} href={`/app/leads?l=${th.lead.id}`}>Open lead →</a>
+                <a className="ux-btn ghost sm" style={{ marginTop: 10 }} href={`/app/leads?l=${th.lead.id}`}>Open lead →</a>
               </div>}
               {tenant.appointment && <div>
                 <h3>Appointments</h3>
-                {th.appts.length === 0 ? <p className="ad-small">None yet.</p> : (
-                  <div className="ad-list">{th.appts.slice(0, 6).map((a) => (
+                {th.appts.length === 0 ? <p className="ux-small">None yet.</p> : (
+                  <div className="ux-list">{th.appts.slice(0, 6).map((a) => (
                     <a key={a.id} href={`/app/calendar?a=${a.id}`}><span className="grow"><b>{new Date(a.start).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</b><small>{a.id} · {a.serviceName} · {a.state.replace('_', '-')}</small></span></a>
                   ))}</div>
                 )}
@@ -195,7 +195,7 @@ export default function Inbox() {
               <div>
                 <h3>Add a note</h3>
                 <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Only your team sees this" style={{ minHeight: 60 }} />
-                <button className="ad-btn ghost sm" style={{ marginTop: 6 }} disabled={!note.trim() || busy} onClick={async () => { if (await act({ action: 'note', note }, 'Note saved')) setNote(''); }}>Save note</button>
+                <button className="ux-btn ghost sm" style={{ marginTop: 6 }} disabled={!note.trim() || busy} onClick={async () => { if (await act({ action: 'note', note }, 'Note saved')) setNote(''); }}>Save note</button>
               </div>
             </>
           )}

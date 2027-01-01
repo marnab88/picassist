@@ -22,7 +22,7 @@ function HoursEditor({ hours, onChange }: { hours: Hours; onChange: (h: Hours) =
           <div key={i} className="bz-hours-row">
             <b style={{ fontSize: 13.5 }}>{DAYS[i].slice(0, 3)}</b>
             <div className="bz-ranges">
-              {rs.length === 0 && <span className="ad-small">Closed</span>}
+              {rs.length === 0 && <span className="ux-small">Closed</span>}
               {rs.map((r, k) => (
                 <span key={k} className="bz-range">
                   <input type="time" value={r[0]} onChange={(e) => set(rs.map((x, j) => (j === k ? [e.target.value, x[1]] : x)))} aria-label={`${DAYS[i]} from`} />–
@@ -30,7 +30,7 @@ function HoursEditor({ hours, onChange }: { hours: Hours; onChange: (h: Hours) =
                   <button type="button" className="bz-x" style={{ width: 26, height: 26, fontSize: 14 }} onClick={() => set(rs.filter((_, j) => j !== k))} aria-label="Remove">×</button>
                 </span>
               ))}
-              {rs.length < 3 && <button type="button" className="ad-btn ghost sm" onClick={() => set([...rs, rs.length ? ['16:00', '20:00'] : ['10:00', '19:00']])}>＋ {rs.length ? 'Add a break' : 'Open'}</button>}
+              {rs.length < 3 && <button type="button" className="ux-btn ghost sm" onClick={() => set([...rs, rs.length ? ['16:00', '20:00'] : ['10:00', '19:00']])}>＋ {rs.length ? 'Add a break' : 'Open'}</button>}
             </div>
           </div>
         );
@@ -59,17 +59,17 @@ export default function Setup() {
   if (!s) return <Skeleton h={400} />;
   return (
     <>
-      <div className="ad-head">
+      <div className="ux-head">
         <div><h1>Services &amp; staff</h1><p>What customers can book, who does it, and when. The bot only offers times that fit all of this.</p></div>
-        <div className="ad-head-r"><button className="ad-btn amber" disabled={busy || !dirty} onClick={() => void save()}>{busy ? 'Saving…' : dirty ? 'Save changes' : 'Saved'}</button></div>
+        <div className="ux-head-r"><button className="ux-btn amber" disabled={busy || !dirty} onClick={() => void save()}>{busy ? 'Saving…' : dirty ? 'Save changes' : 'Saved'}</button></div>
       </div>
-      <div className="ad-tabs" role="tablist">{TABS.map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
+      <div className="ux-tabs" role="tablist">{TABS.map((t) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t}</button>)}</div>
 
       {tab === 'Services' && (
-        <section className="ad-card">
-          <h2>Services <button className="ad-btn sm" style={{ marginLeft: 'auto' }} onClick={() => up({ services: [...s.services, { code: '', name: 'New service', duration: 30, buffer: 0, price: 0, staffIds: [], active: true }] })}>＋ Add service</button></h2>
+        <section className="ux-card">
+          <h2>Services <button className="ux-btn sm" style={{ marginLeft: 'auto' }} onClick={() => up({ services: [...s.services, { code: '', name: 'New service', duration: 30, buffer: 0, price: 0, staffIds: [], active: true }] })}>＋ Add service</button></h2>
           <p className="sub">Duration is the appointment length; buffer is clean-up or travel time kept free after it.</p>
-          <div className="ad-table-wrap"><table className="ad-table">
+          <div className="ux-table-wrap"><table className="ux-table">
             <thead><tr><th>On</th><th>Name</th><th style={{ width: 100 }}>Minutes</th><th style={{ width: 100 }}>Buffer</th><th style={{ width: 110 }}>Price ₹</th><th>Who can do it</th><th /></tr></thead>
             <tbody>{s.services.map((v, i) => {
               const set = (p: Partial<Service>) => up({ services: s.services.map((x, j) => (j === i ? { ...x, ...p } : x)) });
@@ -82,34 +82,34 @@ export default function Setup() {
                   <td><input type="number" min={0} value={v.price} onChange={(e) => set({ price: Number(e.target.value) })} /><input value={v.priceNote || ''} onChange={(e) => set({ priceNote: e.target.value })} placeholder="e.g. Free" style={{ marginTop: 6, fontSize: 12.5 }} /></td>
                   <td>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                      <button type="button" className={`ad-badge ${v.staffIds.length === 0 ? 'active' : 'plain'}`} style={{ border: 0, cursor: 'pointer' }} onClick={() => set({ staffIds: [] })}>Everyone</button>
+                      <button type="button" className={`ux-badge ${v.staffIds.length === 0 ? 'active' : 'plain'}`} style={{ border: 0, cursor: 'pointer' }} onClick={() => set({ staffIds: [] })}>Everyone</button>
                       {s.staff.map((st) => {
                         const on = v.staffIds.includes(st.id);
-                        return <button type="button" key={st.id} className={`ad-badge ${on ? 'active' : 'plain'}`} style={{ border: 0, cursor: 'pointer' }} onClick={() => set({ staffIds: on ? v.staffIds.filter((x) => x !== st.id) : [...v.staffIds, st.id] })}>{st.name}</button>;
+                        return <button type="button" key={st.id} className={`ux-badge ${on ? 'active' : 'plain'}`} style={{ border: 0, cursor: 'pointer' }} onClick={() => set({ staffIds: on ? v.staffIds.filter((x) => x !== st.id) : [...v.staffIds, st.id] })}>{st.name}</button>;
                       })}
                     </div>
                   </td>
-                  <td><button className="ad-btn danger sm" onClick={() => { if (confirm(`Remove ${v.name}? Existing appointments keep their details.`)) up({ services: s.services.filter((_, j) => j !== i) }); }}>Remove</button></td>
+                  <td><button className="ux-btn danger sm" onClick={() => { if (confirm(`Remove ${v.name}? Existing appointments keep their details.`)) up({ services: s.services.filter((_, j) => j !== i) }); }}>Remove</button></td>
                 </tr>
               );
             })}</tbody>
           </table></div>
-          {s.services.length === 0 && <div className="ad-empty"><b>No services yet</b>Add what customers can book, like “Consultation, 15 min”.</div>}
+          {s.services.length === 0 && <div className="ux-empty"><b>No services yet</b>Add what customers can book, like “Consultation, 15 min”.</div>}
         </section>
       )}
 
       {tab === 'Staff' && (
-        <div className="ad-grid">
-          <section className="ad-card">
-            <h2>Staff <button className="ad-btn sm" style={{ marginLeft: 'auto' }} onClick={() => up({ staff: [...s.staff, { id: '', name: 'New staff', phone: '', title: '', active: true, hours: null, color: COLORS[s.staff.length % COLORS.length] }] })}>＋ Add staff</button></h2>
+        <div className="ux-grid">
+          <section className="ux-card">
+            <h2>Staff <button className="ux-btn sm" style={{ marginLeft: 'auto' }} onClick={() => up({ staff: [...s.staff, { id: '', name: 'New staff', phone: '', title: '', active: true, hours: null, color: COLORS[s.staff.length % COLORS.length] }] })}>＋ Add staff</button></h2>
             <p className="sub">People customers book with. Leave custom hours off to use the opening hours.</p>
-            {s.staff.length === 0 && <div className="ad-empty"><b>No staff yet</b>Add at least one person to take bookings.</div>}
+            {s.staff.length === 0 && <div className="ux-empty"><b>No staff yet</b>Add at least one person to take bookings.</div>}
           </section>
           {s.staff.map((st, i) => {
             const set = (p: Partial<Staff>) => up({ staff: s.staff.map((x, j) => (j === i ? { ...x, ...p } : x)) });
             return (
-              <section key={i} className="ad-card" style={{ borderLeft: `4px solid ${st.color}` }}>
-                <div className="ad-form">
+              <section key={i} className="ux-card" style={{ borderLeft: `4px solid ${st.color}` }}>
+                <div className="ux-form">
                   <label>Name<input value={st.name} onChange={(e) => set({ name: e.target.value })} /></label>
                   <label>Title<input value={st.title} onChange={(e) => set({ title: e.target.value })} placeholder="e.g. MBBS, Senior stylist" /></label>
                   <label>WhatsApp (optional)<input value={st.phone} onChange={(e) => set({ phone: e.target.value })} inputMode="tel" /></label>
@@ -118,7 +118,7 @@ export default function Setup() {
                   <label className="wide" style={{ display: 'flex', gap: 10, alignItems: 'center', fontWeight: 500 }}><input type="checkbox" checked={Boolean(st.hours)} onChange={(e) => set({ hours: e.target.checked ? JSON.parse(JSON.stringify(s.hours)) : null })} style={{ width: 18, height: 18 }} />Own working hours (inside opening hours)</label>
                 </div>
                 {st.hours && <div style={{ marginTop: 14 }}><HoursEditor hours={st.hours} onChange={(h) => set({ hours: h })} /></div>}
-                <div className="ad-actions"><button className="ad-btn danger sm" onClick={() => { if (confirm(`Remove ${st.name}? Their existing appointments stay on the calendar.`)) up({ staff: s.staff.filter((_, j) => j !== i) }); }}>Remove</button></div>
+                <div className="ux-actions"><button className="ux-btn danger sm" onClick={() => { if (confirm(`Remove ${st.name}? Their existing appointments stay on the calendar.`)) up({ staff: s.staff.filter((_, j) => j !== i) }); }}>Remove</button></div>
               </section>
             );
           })}
@@ -126,18 +126,18 @@ export default function Setup() {
       )}
 
       {tab === 'Opening hours' && (
-        <section className="ad-card" style={{ maxWidth: 760 }}>
+        <section className="ux-card" style={{ maxWidth: 760 }}>
           <h2>Opening hours</h2><p className="sub">Times in IST. Add a break to split the day (for example 9:30–1:30 and 4–8).</p>
           <HoursEditor hours={s.hours} onChange={(h) => up({ hours: h })} />
         </section>
       )}
 
       {tab === 'Holidays & time off' && (
-        <section className="ad-card">
-          <h2>Holidays &amp; time off <button className="ad-btn sm" style={{ marginLeft: 'auto' }} onClick={() => up({ timeOff: [...s.timeOff, { id: '', staffId: null, date: new Date(Date.now() + 864e5).toISOString().slice(0, 10), from: null, to: null, note: 'Holiday' }] })}>＋ Add</button></h2>
+        <section className="ux-card">
+          <h2>Holidays &amp; time off <button className="ux-btn sm" style={{ marginLeft: 'auto' }} onClick={() => up({ timeOff: [...s.timeOff, { id: '', staffId: null, date: new Date(Date.now() + 864e5).toISOString().slice(0, 10), from: null, to: null, note: 'Holiday' }] })}>＋ Add</button></h2>
           <p className="sub">Closed days for everyone, or leave for one person. Leave the times empty for the whole day. Existing bookings are not cancelled automatically.</p>
-          {s.timeOff.length === 0 ? <div className="ad-empty"><b>Nothing planned</b>Add festivals, holidays or leave here.</div> : (
-            <div className="ad-table-wrap"><table className="ad-table">
+          {s.timeOff.length === 0 ? <div className="ux-empty"><b>Nothing planned</b>Add festivals, holidays or leave here.</div> : (
+            <div className="ux-table-wrap"><table className="ux-table">
               <thead><tr><th>Date</th><th>Who</th><th>From</th><th>To</th><th>Note</th><th /></tr></thead>
               <tbody>{[...s.timeOff].sort((a, b) => a.date.localeCompare(b.date)).map((t) => {
                 const i = s.timeOff.indexOf(t);
@@ -149,7 +149,7 @@ export default function Setup() {
                     <td><input type="time" value={t.from || ''} onChange={(e) => set({ from: e.target.value || null })} /></td>
                     <td><input type="time" value={t.to || ''} onChange={(e) => set({ to: e.target.value || null })} /></td>
                     <td><input value={t.note} onChange={(e) => set({ note: e.target.value })} /></td>
-                    <td><button className="ad-btn danger sm" onClick={() => up({ timeOff: s.timeOff.filter((_, j) => j !== i) })}>Remove</button></td>
+                    <td><button className="ux-btn danger sm" onClick={() => up({ timeOff: s.timeOff.filter((_, j) => j !== i) })}>Remove</button></td>
                   </tr>
                 );
               })}</tbody>
@@ -159,9 +159,9 @@ export default function Setup() {
       )}
 
       {tab === 'Booking rules' && (
-        <section className="ad-card" style={{ maxWidth: 760 }}>
+        <section className="ux-card" style={{ maxWidth: 760 }}>
           <h2>Booking rules</h2><p className="sub">How the bot offers and holds times.</p>
-          <div className="ad-form">
+          <div className="ux-form">
             <label>Time slot step<select value={s.settings.slotStepMin} onChange={(e) => up({ settings: { ...s.settings, slotStepMin: Number(e.target.value) } })}>{[5, 10, 15, 20, 30, 60].map((n) => <option key={n} value={n}>Every {n} min</option>)}</select></label>
             <label>Earliest booking <em>minutes from now</em><input type="number" min={0} value={s.settings.leadTimeMin} onChange={(e) => up({ settings: { ...s.settings, leadTimeMin: Number(e.target.value) } })} /></label>
             <label>Book up to <em>days ahead</em><input type="number" min={1} max={90} value={s.settings.horizonDays} onChange={(e) => up({ settings: { ...s.settings, horizonDays: Number(e.target.value) } })} /></label>
@@ -171,7 +171,7 @@ export default function Setup() {
           </div>
         </section>
       )}
-      {dirty && <div className="ad-toast" style={{ background: '#1B1300', display: 'flex', gap: 12, alignItems: 'center' }}>Unsaved changes <button className="ad-btn amber sm" onClick={() => void save()} disabled={busy}>Save</button></div>}
+      {dirty && <div className="ux-toast" style={{ background: '#1B1300', display: 'flex', gap: 12, alignItems: 'center' }}>Unsaved changes <button className="ux-btn amber sm" onClick={() => void save()} disabled={busy}>Save</button></div>}
       {toast.node}
     </>
   );

@@ -29,7 +29,7 @@ const waLink = (text: string) => `https://wa.me/${CONTACT.whatsapp}?text=${encod
 /** The website chat. Not shown inside the dashboard. */
 export default function PiaWidget() {
   const path = usePathname();
-  if (path?.startsWith('/dashboard') || path?.startsWith('/owner') || path?.startsWith('/demo/') || path?.startsWith('/superadmin')) return null;
+  if (path?.startsWith('/dashboard') || path?.startsWith('/owner') || path?.startsWith('/demo/') || path?.startsWith('/superadmin') || path === '/app' || path?.startsWith('/app/')) return null;
   return <PiaWidgetInner />;
 }
 

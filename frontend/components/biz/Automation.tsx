@@ -39,25 +39,25 @@ export default function Automation() {
   const word = tenant.appointment ? tenant.word : 'order';
   return (
     <>
-      <div className="ad-head">
+      <div className="ux-head">
         <div><h1>Automation</h1><p>Reminders and follow-ups the bot sends by itself. Each one is re-checked before sending: opt-outs, replies, changes and quiet hours.</p></div>
-        {admin && <div className="ad-head-r"><button className="ad-btn amber" disabled={!dirty || busy} onClick={() => void save()}>{busy ? 'Saving…' : dirty ? 'Save changes' : 'Saved'}</button></div>}
+        {admin && <div className="ux-head-r"><button className="ux-btn amber" disabled={!dirty || busy} onClick={() => void save()}>{busy ? 'Saving…' : dirty ? 'Save changes' : 'Saved'}</button></div>}
       </div>
-      {!admin && <div className="ad-msg warn">Only an admin can change these settings.</div>}
-      <div className="ad-2even" style={{ marginBottom: 16 }}>
-        <section className="ad-card">
+      {!admin && <div className="ux-msg warn">Only an admin can change these settings.</div>}
+      <div className="ux-2even" style={{ marginBottom: 16 }}>
+        <section className="ux-card">
           <h2>Appointment reminders</h2>
           {tenant.appointment ? <>
             <Toggle on={a.reminder24h} onChange={(v) => set({ reminder24h: v })} title="24 hours before" sub="For bookings made more than a day ahead" />
             <Toggle on={a.reminder2h} onChange={(v) => set({ reminder2h: v })} title="2 hours before" sub="Cuts no-shows the most" />
             <Toggle on={a.noShowRebook} onChange={(v) => set({ noShowRebook: v })} title="Offer a new time after a no-show" sub="One friendly message, 30 minutes after you mark no-show" />
             <Toggle on={a.feedback} onChange={(v) => set({ feedback: v })} title="Thank-you after the visit" sub={`Sent ${dur(a.feedbackAfterMin)} after you mark attended, with your Google review link if set`} />
-          </> : <p className="ad-small">Appointment reminders are for booking businesses. Order updates are sent by the ordering bot.</p>}
+          </> : <p className="ux-small">Appointment reminders are for booking businesses. Order updates are sent by the ordering bot.</p>}
         </section>
-        <section className="ad-card">
+        <section className="ux-card">
           <h2>Lead follow-ups</h2>
           <Toggle on={a.nudges} onChange={(v) => set({ nudges: v })} title="Nudge people who stop replying" sub={`If someone leaves a ${word} half-done. Stops when they reply, book or opt out.`} />
-          {a.nudges && <div className="ad-form" style={{ marginTop: 10 }}>
+          {a.nudges && <div className="ux-form" style={{ marginTop: 10 }}>
             {[0, 1, 2].map((i) => (
               <label key={i}>{['First', 'Second', 'Last'][i]} nudge after
                 <select value={a.nudgeAfterMin[i] ?? ''} disabled={!admin} onChange={(e) => { const v = [...a.nudgeAfterMin]; if (e.target.value) v[i] = Number(e.target.value); else v.splice(i); set({ nudgeAfterMin: v.filter(Boolean).sort((x, y) => x - y) }); }}>
@@ -70,31 +70,31 @@ export default function Automation() {
           <Toggle on={a.handoffAlert} onChange={(v) => set({ handoffAlert: v })} title="Alert owners on WhatsApp when someone asks for a person" sub="Sent to the owner numbers with a link to the chat" />
         </section>
       </div>
-      <div className="ad-2even" style={{ marginBottom: 16 }}>
-        <section className="ad-card">
+      <div className="ux-2even" style={{ marginBottom: 16 }}>
+        <section className="ux-card">
           <h2>Quiet hours</h2><p className="sub">No automatic messages in this window (IST). Messages due then wait until it ends.</p>
-          <div className="ad-form">
+          <div className="ux-form">
             <label>From<input type="time" value={a.quietStart} disabled={!admin} onChange={(e) => set({ quietStart: e.target.value })} /></label>
             <label>Until<input type="time" value={a.quietEnd} disabled={!admin} onChange={(e) => set({ quietEnd: e.target.value })} /></label>
           </div>
         </section>
-        <section className="ad-card">
+        <section className="ux-card">
           <h2>WhatsApp rules</h2>
           <p className="sub">On the official Meta channel, messages more than 24 hours after the customer’s last message must use an approved template. PicAssist uses this one:</p>
-          <div className="ad-form">
+          <div className="ux-form">
             <label>Template name<input value={a.metaTemplate} disabled={!admin} onChange={(e) => set({ metaTemplate: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') })} /></label>
             <label>Language code<input value={a.metaTemplateLang} disabled={!admin} onChange={(e) => set({ metaTemplateLang: e.target.value })} /></label>
           </div>
-          <p className="ad-small" style={{ marginTop: 10 }}>{s.optedOut} opted out (replied STOP){s.noConsent ? ` · ${s.noConsent} added by staff without WhatsApp consent` : ''}. Neither group gets automatic messages.</p>
+          <p className="ux-small" style={{ marginTop: 10 }}>{s.optedOut} opted out (replied STOP){s.noConsent ? ` · ${s.noConsent} added by staff without WhatsApp consent` : ''}. Neither group gets automatic messages.</p>
         </section>
       </div>
-      <div className="ad-2even">
-        <section className="ad-card">
-          <h2>Scheduled <span className="ad-badge plain">{s.pending.length}</span></h2>
+      <div className="ux-2even">
+        <section className="ux-card">
+          <h2>Scheduled <span className="ux-badge plain">{s.pending.length}</span></h2>
           <p className="sub">What the bot will send next.</p>
           <JobList jobs={s.pending} empty="Nothing scheduled right now." />
         </section>
-        <section className="ad-card">
+        <section className="ux-card">
           <h2>Recently</h2><p className="sub">Sent, skipped (with the reason) and failed.</p>
           <JobList jobs={s.recent} empty="Nothing yet." />
         </section>
@@ -105,9 +105,9 @@ export default function Automation() {
 }
 
 function JobList({ jobs, empty }: { jobs: Job[]; empty: string }) {
-  if (!jobs.length) return <p className="ad-small">{empty}</p>;
+  if (!jobs.length) return <p className="ux-small">{empty}</p>;
   return (
-    <div className="ad-list">{jobs.map((j) => (
+    <div className="ux-list">{jobs.map((j) => (
       <div className="r" key={j.id}>
         <span className="grow"><b>{KIND[j.kind] || j.kind}{j.kind === 'nudge' ? ` #${j.step + 1}` : ''}</b><small>{j.name || phoneFmt(j.phone)}{j.ref ? ` · ${j.ref}` : ''} · {new Date(j.dueAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}{j.result && j.status !== 'pending' ? ` · ${j.result}` : j.result ? ` · ${j.result}` : ''}</small></span>
         <span className="bz-chip" style={{ background: `${STATUS[j.status]?.[1] || '#64748B'}1a`, color: STATUS[j.status]?.[1] }}>{STATUS[j.status]?.[0] || j.status}</span>

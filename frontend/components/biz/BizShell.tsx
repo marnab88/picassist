@@ -62,10 +62,10 @@ export default function BizShell({ children }: { children: ReactNode }) {
 
   return (
     <Ctx.Provider value={me}>
-      <div className={`ad-shell bz-shell ${open ? 'open' : ''}`}>
-        <aside className="ad-side" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
-          <div className="ad-brand"><i>✦</i><span style={{ minWidth: 0 }}>{me.tenant.businessName}<small>{me.tenant.label} · PicAssist</small></span></div>
-          <nav className="ad-nav">
+      <div className={`ux-shell bz-shell ${open ? 'open' : ''}`}>
+        <aside className="ux-side" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
+          <div className="ux-brand"><i>✦</i><span style={{ minWidth: 0 }}>{me.tenant.businessName}<small>{me.tenant.label} · PicAssist</small></span></div>
+          <nav className="ux-nav">
             {nav.map((n) => (
               <Link key={n.href} href={n.href} className={active(n.href) ? 'on' : ''}>
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{n.icon}</svg>{n.label}
@@ -73,16 +73,16 @@ export default function BizShell({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
-          <div className="ad-side-foot">
-            <span className="ad-avatar">{(me.user.name || me.user.username).slice(0, 1).toUpperCase()}</span>
+          <div className="ux-side-foot">
+            <span className="ux-avatar">{(me.user.name || me.user.username).slice(0, 1).toUpperCase()}</span>
             <div><b>{me.user.name}</b><small>{role === 'admin' ? 'Admin' : role === 'receptionist' ? 'Receptionist' : 'Staff'}</small></div>
             <button onClick={logout}>{me.user.impersonatedBy ? 'Exit' : 'Sign out'}</button>
           </div>
         </aside>
-        <main className="ad-main">
+        <main className="ux-main">
           {me.user.impersonatedBy && <div className="bz-support">🛟 Support session as <b>{me.tenant.businessName}</b>, opened by @{me.user.impersonatedBy}. Changes are recorded under your name.</div>}
-          {me.tenant.status === 'suspended' && <div className="ad-msg err">This account is suspended, so the WhatsApp bot is not replying. Please contact PicAssist.</div>}
-          <button className="ad-btn ghost sm ad-burger" onClick={() => setOpen(true)} style={{ marginBottom: 14 }} aria-label="Open menu">☰ Menu</button>
+          {me.tenant.status === 'suspended' && <div className="ux-msg err">This account is suspended, so the WhatsApp bot is not replying. Please contact PicAssist.</div>}
+          <button className="ux-btn ghost sm ux-burger" onClick={() => setOpen(true)} style={{ marginBottom: 14 }} aria-label="Open menu">☰ Menu</button>
           {children}
         </main>
       </div>

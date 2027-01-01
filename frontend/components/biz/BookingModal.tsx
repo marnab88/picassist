@@ -57,12 +57,12 @@ export default function BookingModal({ onClose, onDone, prefill, reschedule }: {
   const days = setup ? Array.from({ length: 14 }, (_, i) => addDays(setup.today, i)) : [];
   return (
     <Modal title={reschedule ? `Reschedule ${reschedule.id}` : 'New booking'} sub={reschedule ? `${reschedule.name} · ${reschedule.serviceName}` : 'Walk-in, phone call or a chat. The time is checked live, so it can’t double-book.'} onClose={onClose}>
-      {!setup ? <div className="ad-skel" style={{ height: 260 }} /> : setup.services.filter((s) => s.active).length === 0 ? (
-        <div className="ad-empty"><b>No services yet</b>Add services and staff in <a href="/app/setup" style={{ color: '#3B6BF5' }}>Services &amp; staff</a> first.</div>
+      {!setup ? <div className="ux-skel" style={{ height: 260 }} /> : setup.services.filter((s) => s.active).length === 0 ? (
+        <div className="ux-empty"><b>No services yet</b>Add services and staff in <a href="/app/setup" style={{ color: '#3B6BF5' }}>Services &amp; staff</a> first.</div>
       ) : (
         <form onSubmit={submit}>
-          {err && <div className="ad-msg err">{err}</div>}
-          <div className="ad-form">
+          {err && <div className="ux-msg err">{err}</div>}
+          <div className="ux-form">
             {!reschedule && <>
               <label>Customer WhatsApp<input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} inputMode="tel" placeholder="98612 14269" required /></label>
               <label>Name<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Customer name" /></label>
@@ -84,8 +84,8 @@ export default function BookingModal({ onClose, onDone, prefill, reschedule }: {
               </select>
             </label>
             <div className="wide">
-              <div style={{ fontSize: 13, fontWeight: 600, color: '#3A4062', marginBottom: 6 }}>Free times {slots && <span className="ad-small">({slots.length})</span>}</div>
-              {!slots ? <div className="ad-skel" style={{ height: 40 }} /> : slots.length === 0 ? <p className="ad-small">No free times that day. Try another day or staff member.</p> : (
+              <div style={{ fontSize: 13, fontWeight: 600, color: '#3A4062', marginBottom: 6 }}>Free times {slots && <span className="ux-small">({slots.length})</span>}</div>
+              {!slots ? <div className="ux-skel" style={{ height: 40 }} /> : slots.length === 0 ? <p className="ux-small">No free times that day. Try another day or staff member.</p> : (
                 <div className="bz-slots">{slots.map((s) => (
                   <button type="button" key={`${s.time}-${s.staffId}`} className={f.time === s.time ? 'on' : ''} onClick={() => setF({ ...f, time: s.time, staffId: f.staffId || s.staffId })} title={s.staffName}>{s.label}</button>
                 ))}</div>
@@ -108,9 +108,9 @@ export default function BookingModal({ onClose, onDone, prefill, reschedule }: {
               Send the {reschedule ? 'new time' : 'confirmation'} on WhatsApp now
             </label>
           </div>
-          <div className="ad-actions">
-            <button type="button" className="ad-btn ghost" onClick={onClose}>Cancel</button>
-            <button className="ad-btn amber" disabled={busy || !f.time}>{busy ? 'Saving…' : reschedule ? 'Move appointment' : 'Book'}</button>
+          <div className="ux-actions">
+            <button type="button" className="ux-btn ghost" onClick={onClose}>Cancel</button>
+            <button className="ux-btn amber" disabled={busy || !f.time}>{busy ? 'Saving…' : reschedule ? 'Move appointment' : 'Book'}</button>
           </div>
         </form>
       )}

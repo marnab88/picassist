@@ -59,22 +59,22 @@ export default function Leads() {
 
   return (
     <>
-      <div className="ad-head">
+      <div className="ux-head">
         <div><h1>Leads</h1><p>Every enquiry from WhatsApp, ads, walk-ins and calls, from first message to visit.</p></div>
-        <div className="ad-head-r">
-          <div className="ad-seg"><button className={view === 'board' ? 'on' : ''} onClick={() => setView('board')}>Board</button><button className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}>List</button></div>
-          <button className="ad-btn amber" onClick={() => setAdding(true)}>＋ Add lead</button>
+        <div className="ux-head-r">
+          <div className="ux-seg"><button className={view === 'board' ? 'on' : ''} onClick={() => setView('board')}>Board</button><button className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}>List</button></div>
+          <button className="ux-btn amber" onClick={() => setAdding(true)}>＋ Add lead</button>
         </div>
       </div>
-      <div className="ad-toolbar">
+      <div className="ux-toolbar">
         <input placeholder="Search name, phone, interest…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search leads" />
         <select value={src} onChange={(e) => setSrc(e.target.value)} style={{ maxWidth: 180 }} aria-label="Source">
           <option value="">All sources</option>{SOURCES.map((s) => <option key={s} value={s}>{SOURCE_LABEL[s]}</option>)}
         </select>
-        <span className="ad-small">{shown.length} leads{total ? ` · ${rupees(total)} booked value` : ''}</span>
+        <span className="ux-small">{shown.length} leads{total ? ` · ${rupees(total)} booked value` : ''}</span>
       </div>
 
-      {!leads ? <div className="ad-skel" style={{ height: 420 }} /> : view === 'board' ? (
+      {!leads ? <div className="ux-skel" style={{ height: 420 }} /> : view === 'board' ? (
         <div className="bz-board">
           {STAGES.map((s) => {
             const col = shown.filter((l) => l.stage === s.key);
@@ -92,15 +92,15 @@ export default function Leads() {
                     </div>
                   );
                 })}
-                {col.length === 0 && <p className="ad-small" style={{ textAlign: 'center', padding: '14px 0' }}>Drop here</p>}
+                {col.length === 0 && <p className="ux-small" style={{ textAlign: 'center', padding: '14px 0' }}>Drop here</p>}
               </div>
             );
           })}
         </div>
       ) : (
-        <section className="ad-card" style={{ paddingBottom: 20 }}>
-          {shown.length === 0 ? <div className="ad-empty"><b>No leads</b>They appear as soon as people message your WhatsApp number.</div> : (
-            <div className="ad-table-wrap"><table className="ad-table">
+        <section className="ux-card" style={{ paddingBottom: 20 }}>
+          {shown.length === 0 ? <div className="ux-empty"><b>No leads</b>They appear as soon as people message your WhatsApp number.</div> : (
+            <div className="ux-table-wrap"><table className="ux-table">
               <thead><tr><th>Lead</th><th>Stage</th><th>Source</th><th>Interest</th><th>Owner</th><th>Next follow-up</th><th>Updated</th></tr></thead>
               <tbody>{shown.map((l) => (
                 <tr key={l.id} className="click" onClick={() => setOpen(l.id)}>
@@ -130,11 +130,11 @@ function LostModal({ lead, onClose, onSave }: { lead: Lead; onClose: () => void;
   const [other, setOther] = useState('');
   return (
     <Modal title={`Mark ${lead.name || phoneFmt(lead.phone)} as lost?`} sub="Follow-ups stop for this lead. You can reopen it any time." onClose={onClose}>
-      <div className="ad-form">
+      <div className="ux-form">
         <label className="wide">Reason<select value={r} onChange={(e) => setR(e.target.value)}>{LOST_REASONS.map((x) => <option key={x}>{x}</option>)}</select></label>
         {r === 'Other' && <label className="wide">Details<input value={other} onChange={(e) => setOther(e.target.value)} autoFocus /></label>}
       </div>
-      <div className="ad-actions"><button className="ad-btn ghost" onClick={onClose}>Cancel</button><button className="ad-btn danger" onClick={() => onSave(r === 'Other' ? other || 'Other' : r)}>Mark as lost</button></div>
+      <div className="ux-actions"><button className="ux-btn ghost" onClick={onClose}>Cancel</button><button className="ux-btn danger" onClick={() => onSave(r === 'Other' ? other || 'Other' : r)}>Mark as lost</button></div>
     </Modal>
   );
 }
@@ -166,11 +166,11 @@ function LeadDrawer({ lead, users, appointment, onClose, onPatch, onLost, onBook
         </div>
         <div className="bz-drawer-body">
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <a className="ad-btn sm" href={`/app/inbox?c=${lead.phone}`}>💬 Open chat</a>
-            {appointment && <button className="ad-btn amber sm" onClick={() => setBooking(true)}>📅 Book</button>}
-            {lead.stage !== 'lost' ? <button className="ad-btn ghost sm" onClick={onLost}>Mark lost</button> : <button className="ad-btn ghost sm" onClick={() => void onPatch(lead.id, { stage: 'engaged' }, 'Reopened')}>Reopen</button>}
+            <a className="ux-btn sm" href={`/app/inbox?c=${lead.phone}`}>💬 Open chat</a>
+            {appointment && <button className="ux-btn amber sm" onClick={() => setBooking(true)}>📅 Book</button>}
+            {lead.stage !== 'lost' ? <button className="ux-btn ghost sm" onClick={onLost}>Mark lost</button> : <button className="ux-btn ghost sm" onClick={() => void onPatch(lead.id, { stage: 'engaged' }, 'Reopened')}>Reopen</button>}
           </div>
-          <div className="ad-form">
+          <div className="ux-form">
             <label>Stage
               <select value={lead.stage} onChange={(e) => { if (e.target.value === 'lost') onLost(); else void onPatch(lead.id, { stage: e.target.value }, 'Stage updated'); }}>
                 {STAGES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
@@ -189,21 +189,21 @@ function LeadDrawer({ lead, users, appointment, onClose, onPatch, onLost, onBook
             <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Answers from the chat</div>
             <div className="bz-kv">{Object.entries(lead.answers).map(([k, v]) => <div key={k}><span>{k[0].toUpperCase() + k.slice(1)}</span><b>{v}</b></div>)}</div>
           </div>}
-          <div className="ad-card" style={{ padding: 14, background: 'var(--soft)' }}>
+          <div className="ux-card" style={{ padding: 14, background: 'var(--soft)' }}>
             <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>⏰ Next follow-up</div>
-            <div className="ad-form">
+            <div className="ux-form">
               <label>When<input type="datetime-local" value={f.nextAt} onChange={(e) => setF({ ...f, nextAt: e.target.value })} /></label>
               <label>What<input value={f.nextText} onChange={(e) => setF({ ...f, nextText: e.target.value })} placeholder="Call back about fees" /></label>
             </div>
-            <div className="ad-actions" style={{ marginTop: 10 }}>
-              {lead.nextAction && <button className="ad-btn ghost sm" onClick={() => { setF({ ...f, nextAt: '', nextText: '' }); void onPatch(lead.id, { nextAction: null }, 'Follow-up cleared'); }}>Clear</button>}
-              <button className="ad-btn sm" disabled={!f.nextAt} onClick={() => void onPatch(lead.id, { nextAction: { at: fromLocal(f.nextAt), text: f.nextText || 'Follow up' } }, 'Follow-up saved')}>Save follow-up</button>
+            <div className="ux-actions" style={{ marginTop: 10 }}>
+              {lead.nextAction && <button className="ux-btn ghost sm" onClick={() => { setF({ ...f, nextAt: '', nextText: '' }); void onPatch(lead.id, { nextAction: null }, 'Follow-up cleared'); }}>Clear</button>}
+              <button className="ux-btn sm" disabled={!f.nextAt} onClick={() => void onPatch(lead.id, { nextAction: { at: fromLocal(f.nextAt), text: f.nextText || 'Follow up' } }, 'Follow-up saved')}>Save follow-up</button>
             </div>
           </div>
           <div>
             <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Add a note</div>
             <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Only your team sees this" style={{ minHeight: 60 }} />
-            <div className="ad-actions" style={{ marginTop: 6 }}><button className="ad-btn ghost sm" disabled={!note.trim()} onClick={async () => { if (await onPatch(lead.id, { note }, 'Note added')) setNote(''); }}>Add note</button></div>
+            <div className="ux-actions" style={{ marginTop: 6 }}><button className="ux-btn ghost sm" disabled={!note.trim()} onClick={async () => { if (await onPatch(lead.id, { note }, 'Note added')) setNote(''); }}>Add note</button></div>
           </div>
           <div>
             <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10 }}>History</div>
@@ -234,8 +234,8 @@ function AddLead({ onClose, onDone }: { onClose: () => void; onDone: (l: Lead) =
   return (
     <Modal title="Add a lead" sub="A walk-in, phone call or referral. Only message them on WhatsApp if they agreed." onClose={onClose}>
       <form onSubmit={submit}>
-        {err && <div className="ad-msg err">{err}</div>}
-        <div className="ad-form">
+        {err && <div className="ux-msg err">{err}</div>}
+        <div className="ux-form">
           <label>Name<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required autoFocus /></label>
           <label>WhatsApp number<input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} inputMode="tel" placeholder="98612 14269" required /></label>
           <label>Source<select value={f.source} onChange={(e) => setF({ ...f, source: e.target.value })}>{['walk-in', 'phone', 'referral', 'ad', 'website', 'qr', 'manual'].map((s) => <option key={s} value={s}>{SOURCE_LABEL[s]}</option>)}</select></label>
@@ -246,7 +246,7 @@ function AddLead({ onClose, onDone }: { onClose: () => void; onDone: (l: Lead) =
             They agreed to get WhatsApp messages from us (required for reminders and follow-ups)
           </label>
         </div>
-        <div className="ad-actions"><button type="button" className="ad-btn ghost" onClick={onClose}>Cancel</button><button className="ad-btn amber" disabled={busy}>{busy ? 'Adding…' : 'Add lead'}</button></div>
+        <div className="ux-actions"><button type="button" className="ux-btn ghost" onClick={onClose}>Cancel</button><button className="ux-btn amber" disabled={busy}>{busy ? 'Adding…' : 'Add lead'}</button></div>
       </form>
     </Modal>
   );

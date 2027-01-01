@@ -94,32 +94,32 @@ export default function Calendar() {
 
   return (
     <>
-      <div className="ad-head">
+      <div className="ux-head">
         <div><h1>Calendar</h1><p>{cal?.onlyStaff ? 'Your appointments.' : 'All appointments. Bookings from WhatsApp appear here instantly.'} Times in IST.</p></div>
-        {canBook && <div className="ad-head-r"><button className="ad-btn amber" onClick={() => setBooking(true)}>＋ New booking</button></div>}
+        {canBook && <div className="ux-head-r"><button className="ux-btn amber" onClick={() => setBooking(true)}>＋ New booking</button></div>}
       </div>
-      {!tenant.appointment && cal && cal.services.length === 0 && <div className="ad-msg warn">This calendar is for appointment bookings. Add services and staff in <a href="/app/setup"><u>Services &amp; staff</u></a> to use it.</div>}
+      {!tenant.appointment && cal && cal.services.length === 0 && <div className="ux-msg warn">This calendar is for appointment bookings. Add services and staff in <a href="/app/setup"><u>Services &amp; staff</u></a> to use it.</div>}
       <div className="bz-cal-top">
-        <button className="ad-btn ghost sm" onClick={() => setAnchor(addDays(from, -step))} aria-label="Previous">‹</button>
-        <button className="ad-btn ghost sm" onClick={() => setAnchor(cal?.today || null)}>Today</button>
-        <button className="ad-btn ghost sm" onClick={() => setAnchor(addDays(from, step))} aria-label="Next">›</button>
+        <button className="ux-btn ghost sm" onClick={() => setAnchor(addDays(from, -step))} aria-label="Previous">‹</button>
+        <button className="ux-btn ghost sm" onClick={() => setAnchor(cal?.today || null)}>Today</button>
+        <button className="ux-btn ghost sm" onClick={() => setAnchor(addDays(from, step))} aria-label="Next">›</button>
         <h2>{title}</h2>
-        <div className="ad-seg">{(['day', 'week', 'agenda'] as const).map((v) => <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>{v[0].toUpperCase() + v.slice(1)}</button>)}</div>
+        <div className="ux-seg">{(['day', 'week', 'agenda'] as const).map((v) => <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>{v[0].toUpperCase() + v.slice(1)}</button>)}</div>
         {!cal?.onlyStaff && <select value={staffF} onChange={(e) => setStaffF(e.target.value)} style={{ maxWidth: 200 }} aria-label="Staff filter">
           <option value="">All staff</option>{cal?.staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>}
-        <label className="ad-small" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} />Show cancelled</label>
+        <label className="ux-small" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} />Show cancelled</label>
       </div>
       {cal && cal.staff.length > 1 && <div className="bz-legend" style={{ marginBottom: 10 }}>{cal.staff.map((s) => <span key={s.id} style={{ ['--c' as string]: s.color }}>{s.name}</span>)}</div>}
 
-      {!cal ? <div className="ad-skel" style={{ height: 520 }} /> : view === 'agenda' ? (
+      {!cal ? <div className="ux-skel" style={{ height: 520 }} /> : view === 'agenda' ? (
         <div className="bz-agenda">
           {Array.from({ length: days }, (_, i) => addDays(from, i)).map((d) => {
             const items = appts.filter((a) => localDate(Date.parse(a.start), off) === d);
             if (!items.length) return null;
             return (
               <div key={d} className="bz-agenda-day">
-                <h3>{fmtD(d, cal.today)} <span className="ad-small">· {items.length}</span></h3>
+                <h3>{fmtD(d, cal.today)} <span className="ux-small">· {items.length}</span></h3>
                 <div style={{ display: 'grid', gap: 8 }}>{items.map((a) => (
                   <div key={a.id} className="bz-agenda-item" style={{ borderLeftColor: staffColor(a.staffId) }} onClick={() => setOpenId(a.id)}>
                     <span className="t">{fmtT(Date.parse(a.start), off)}</span>
@@ -130,9 +130,9 @@ export default function Calendar() {
               </div>
             );
           })}
-          {appts.length === 0 && <div className="ad-card"><div className="ad-empty"><b>No appointments</b>Nothing booked in the next 14 days yet.</div></div>}
+          {appts.length === 0 && <div className="ux-card"><div className="ux-empty"><b>No appointments</b>Nothing booked in the next 14 days yet.</div></div>}
         </div>
-      ) : columns.length === 0 ? <div className="ad-card"><div className="ad-empty"><b>No staff yet</b>Add staff in Services &amp; staff.</div></div> : (
+      ) : columns.length === 0 ? <div className="ux-card"><div className="ux-empty"><b>No staff yet</b>Add staff in Services &amp; staff.</div></div> : (
         <div className="bz-week">
           <div className="bz-grid" style={{ gridTemplateColumns: `64px repeat(${columns.length}, minmax(${view === 'day' ? 180 : 110}px, 1fr))` }}>
             <div className="bz-gh corner" />
@@ -188,7 +188,7 @@ function ApptModal({ a, off, canEdit, onClose, onChanged, onError, onReschedule 
   const [label, color] = STATE[a.state];
   return (
     <Modal title={`${a.name} · ${a.id}`} sub={`${a.serviceName} with ${a.staffName}`} onClose={onClose}>
-      <div className="ad-info" style={{ marginBottom: 16 }}>
+      <div className="ux-info" style={{ marginBottom: 16 }}>
         <div><span>When</span><b>{new Date(a.start).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}, {fmtT(Date.parse(a.start), off)}–{fmtT(Date.parse(a.end), off)}</b></div>
         <div><span>Status</span><b><span className="bz-chip" style={{ background: `${color}1a`, color }}>{label}</span></b></div>
         <div><span>Customer</span><b>{phoneFmt(a.phone)}</b></div>
@@ -196,23 +196,23 @@ function ApptModal({ a, off, canEdit, onClose, onChanged, onError, onReschedule 
         <div><span>Price</span><b>{a.price ? `₹${a.price}` : 'Free'}</b></div>
         <div><span>Changes</span><b>v{a.version}</b></div>
       </div>
-      {a.notes && <p className="ad-small" style={{ marginBottom: 12 }}>📝 {a.notes}</p>}
+      {a.notes && <p className="ux-small" style={{ marginBottom: 12 }}>📝 {a.notes}</p>}
       {!cancelling ? (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {a.state === 'confirmed' && <button className="ad-btn sm" disabled={busy} onClick={() => void act('checkin', {}, 'Checked in.')}>Check in</button>}
-          {['confirmed', 'checked_in', 'no_show'].includes(a.state) && <button className="ad-btn green sm" disabled={busy || !started} title={started ? '' : 'Available once the appointment starts'} onClick={() => void act('attended', {}, 'Marked attended.')}>✓ Attended</button>}
-          {['confirmed', 'checked_in', 'attended'].includes(a.state) && <button className="ad-btn danger sm" disabled={busy || !started} title={started ? '' : 'Available once the appointment starts'} onClick={() => void act('no_show', {}, 'Marked no-show.')}>No-show</button>}
-          {canEdit && a.state === 'confirmed' && <button className="ad-btn ghost sm" disabled={busy} onClick={onReschedule}>🔁 Reschedule</button>}
-          {canEdit && a.state === 'confirmed' && <button className="ad-btn ghost sm" disabled={busy} onClick={() => setCancelling(true)}>Cancel</button>}
-          {canEdit && <a className="ad-btn ghost sm" href={`/app/inbox?c=${a.phone}`}>💬 Chat</a>}
+          {a.state === 'confirmed' && <button className="ux-btn sm" disabled={busy} onClick={() => void act('checkin', {}, 'Checked in.')}>Check in</button>}
+          {['confirmed', 'checked_in', 'no_show'].includes(a.state) && <button className="ux-btn green sm" disabled={busy || !started} title={started ? '' : 'Available once the appointment starts'} onClick={() => void act('attended', {}, 'Marked attended.')}>✓ Attended</button>}
+          {['confirmed', 'checked_in', 'attended'].includes(a.state) && <button className="ux-btn danger sm" disabled={busy || !started} title={started ? '' : 'Available once the appointment starts'} onClick={() => void act('no_show', {}, 'Marked no-show.')}>No-show</button>}
+          {canEdit && a.state === 'confirmed' && <button className="ux-btn ghost sm" disabled={busy} onClick={onReschedule}>🔁 Reschedule</button>}
+          {canEdit && a.state === 'confirmed' && <button className="ux-btn ghost sm" disabled={busy} onClick={() => setCancelling(true)}>Cancel</button>}
+          {canEdit && <a className="ux-btn ghost sm" href={`/app/inbox?c=${a.phone}`}>💬 Chat</a>}
         </div>
       ) : (
-        <div className="ad-card" style={{ padding: 14, background: '#FFF8F8', borderColor: '#F6C9CB' }}>
-          <div className="ad-form">
+        <div className="ux-card" style={{ padding: 14, background: '#FFF8F8', borderColor: '#F6C9CB' }}>
+          <div className="ux-form">
             <label className="wide">Reason (optional, shown to the customer)<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Doctor unavailable" autoFocus /></label>
             <label className="wide" style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 500 }}><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} style={{ width: 18, height: 18 }} />Tell the customer on WhatsApp</label>
           </div>
-          <div className="ad-actions"><button className="ad-btn ghost sm" onClick={() => setCancelling(false)}>Keep it</button><button className="ad-btn danger sm" disabled={busy} onClick={() => void act('cancel', { reason, notify }, 'Cancelled.')}>Cancel appointment</button></div>
+          <div className="ux-actions"><button className="ux-btn ghost sm" onClick={() => setCancelling(false)}>Keep it</button><button className="ux-btn danger sm" disabled={busy} onClick={() => void act('cancel', { reason, notify }, 'Cancelled.')}>Cancel appointment</button></div>
         </div>
       )}
       <div style={{ marginTop: 18 }}>

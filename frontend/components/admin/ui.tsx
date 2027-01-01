@@ -44,7 +44,7 @@ export function daysLeft(iso: string | null) {
   return Math.ceil((Date.parse(iso) - Date.now()) / 864e5);
 }
 
-export function StatusBadge({ s }: { s: TenantStatus }) { return <span className={`ad-badge ${s}`}>{s}</span>; }
+export function StatusBadge({ s }: { s: TenantStatus }) { return <span className={`ux-badge ${s}`}>{s}</span>; }
 
 export function BizIcon({ t, size = 34 }: { t: string; size?: number }) {
   const b = BIZ[t] || BIZ.other;
@@ -53,7 +53,7 @@ export function BizIcon({ t, size = 34 }: { t: string; size?: number }) {
 
 export function Kpi({ label, value, foot, icon, color }: { label: string; value: ReactNode; foot?: ReactNode; icon: string; color: string }) {
   return (
-    <div className="ad-kpi">
+    <div className="ux-kpi">
       <div className="lbl"><i style={{ background: `${color}1a`, color }}>{icon}</i>{label}</div>
       <div className="val">{value}</div>
       {foot && <div className="foot">{foot}</div>}
@@ -65,9 +65,9 @@ export function DayChart({ days }: { days: Day[] }) {
   const max = Math.max(1, ...days.map((d) => d.in + d.out + d.orders));
   return (
     <>
-      <div className="ad-chart" role="img" aria-label="Messages and orders over the last 14 days">
+      <div className="ux-chart" role="img" aria-label="Messages and orders over the last 14 days">
         {days.map((d) => (
-          <div className="ad-bar" key={d.day} title={`${d.day}: ${d.in} in, ${d.out} out, ${d.orders} orders${d.err ? `, ${d.err} errors` : ''}`}>
+          <div className="ux-bar" key={d.day} title={`${d.day}: ${d.in} in, ${d.out} out, ${d.orders} orders${d.err ? `, ${d.err} errors` : ''}`}>
             <div className="stack">
               <div className="seg in" style={{ height: `${(d.in / max) * 100}%` }} />
               <div className="seg out" style={{ height: `${(d.out / max) * 100}%` }} />
@@ -77,7 +77,7 @@ export function DayChart({ days }: { days: Day[] }) {
           </div>
         ))}
       </div>
-      <div className="ad-legend">
+      <div className="ux-legend">
         <span style={{ ['--c' as string]: '#3B6BF5' }}>Messages in</span>
         <span style={{ ['--c' as string]: '#9DB3FA' }}>Replies out</span>
         <span style={{ ['--c' as string]: '#F5A524' }}>New orders</span>
@@ -87,11 +87,11 @@ export function DayChart({ days }: { days: Day[] }) {
 }
 
 export function LogList({ log, showTenant = false }: { log: LogEntry[]; showTenant?: boolean }) {
-  if (!log.length) return <div className="ad-empty"><b>No messages yet</b>Messages appear here as soon as WhatsApp delivers them.</div>;
+  if (!log.length) return <div className="ux-empty"><b>No messages yet</b>Messages appear here as soon as WhatsApp delivers them.</div>;
   return (
-    <div className="ad-log">
+    <div className="ux-log">
       {log.map((l, i) => (
-        <div key={i} className={`ad-log-row ${l.dir}`}>
+        <div key={i} className={`ux-log-row ${l.dir}`}>
           <span className="t">{new Date(l.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}<br /><small>{new Date(l.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</small></span>
           <span className="d">{l.dir === 'in' ? '↓ In' : l.dir === 'out' ? '↑ Out' : '⚠ Error'}</span>
           <span className="p">{l.phone}{showTenant && l.tenantName ? <><br /><small>{l.tenantName}</small></> : null}</span>
@@ -105,7 +105,7 @@ export function LogList({ log, showTenant = false }: { log: LogEntry[]; showTena
 export function useToast() {
   const [t, setT] = useState<{ text: string; err?: boolean } | null>(null);
   useEffect(() => { if (!t) return; const h = setTimeout(() => setT(null), 3200); return () => clearTimeout(h); }, [t]);
-  const node = t ? <div className={`ad-toast ${t.err ? 'err' : ''}`} role="status">{t.text}</div> : null;
+  const node = t ? <div className={`ux-toast ${t.err ? 'err' : ''}`} role="status">{t.text}</div> : null;
   const ok = useCallback((text: string) => setT({ text }), []);
   const err = useCallback((text: string) => setT({ text, err: true }), []);
   return { node, ok, err };
@@ -118,8 +118,8 @@ export function Modal({ title, sub, children, onClose }: { title: string; sub?: 
     return () => removeEventListener('keydown', k);
   }, [onClose]);
   return (
-    <div className="ad-modal-bg" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="ad-modal" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="ux-modal-bg" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="ux-modal" role="dialog" aria-modal="true" aria-label={title}>
         <h2>{title}</h2>{sub && <p>{sub}</p>}
         {children}
       </div>
@@ -127,4 +127,4 @@ export function Modal({ title, sub, children, onClose }: { title: string; sub?: 
   );
 }
 
-export function Skeleton({ h = 120 }: { h?: number }) { return <div className="ad-skel" style={{ height: h }} />; }
+export function Skeleton({ h = 120 }: { h?: number }) { return <div className="ux-skel" style={{ height: h }} />; }
