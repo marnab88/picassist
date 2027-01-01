@@ -57,7 +57,7 @@ export default function BizShell({ children }: { children: ReactNode }) {
 
   async function logout() {
     await bapi('/auth', { method: 'POST', body: { action: 'logout' } }).catch(() => {});
-    location.replace(me?.user.impersonatedBy ? '/superadmin/tenants' : '/app/login');
+    location.replace(me?.user.impersonatedBy ? '/superadmin/tenants' : '/app');
   }
 
   return (
@@ -81,6 +81,18 @@ export default function BizShell({ children }: { children: ReactNode }) {
         </aside>
         <main className="ux-main">
           {me.user.impersonatedBy && <div className="bz-support">🛟 Support session as <b>{me.tenant.businessName}</b>, opened by @{me.user.impersonatedBy}. Changes are recorded under your name.</div>}
+          {me.tenant.selfSignup && !me.tenant.connected && role !== 'staff' && (
+            <div className="bz-welcome">
+              <div>
+                <b>👋 Welcome to PicAssist! Your WhatsApp number is not connected yet.</b>
+                Our team will contact you on WhatsApp to connect it. Meanwhile, add your services and staff{me.tenant.trialEndsAt ? `. Your free trial runs until ${new Date(me.tenant.trialEndsAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}.
+              </div>
+              <div className="bz-welcome-act">
+              {role === 'admin' && <Link href="/app/setup" className="ux-btn sm">Set up services</Link>}
+              <a className="ux-btn amber sm" href="https://wa.me/917978742766?text=Hi%2C%20please%20connect%20WhatsApp%20for%20my%20PicAssist%20account" target="_blank" rel="noopener noreferrer">WhatsApp us</a>
+              </div>
+            </div>
+          )}
           {me.tenant.status === 'suspended' && <div className="ux-msg err">This account is suspended, so the WhatsApp bot is not replying. Please contact PicAssist.</div>}
           <button className="ux-btn ghost sm ux-burger" onClick={() => setOpen(true)} style={{ marginBottom: 14 }} aria-label="Open menu">☰ Menu</button>
           {children}

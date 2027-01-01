@@ -16,7 +16,7 @@ export async function bapi<T>(path: string, init: { method?: string; body?: unkn
 export type Role = 'admin' | 'receptionist' | 'staff';
 export type Me = {
   user: { username: string; name: string; role: Role; staffId: string | null; impersonatedBy?: string } | null;
-  tenant?: { id: string; businessName: string; template: string; status: string; appointment: boolean; label: string; word: string; staffWord: string };
+  tenant?: { id: string; businessName: string; template: string; status: string; trialEndsAt?: string | null; connected?: boolean; selfSignup?: boolean; appointment: boolean; label: string; word: string; staffWord: string };
 };
 export type Stage = 'new' | 'engaged' | 'qualified' | 'booking' | 'booked' | 'attended' | 'no_show' | 'lost';
 export type LeadEvent = { at: string; by: string; type: string; from?: string; to?: string; note?: string };

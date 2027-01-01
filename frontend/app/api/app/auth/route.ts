@@ -14,7 +14,7 @@ export async function GET(req: Request) {
     const p = PRESETS[c.tenant.template];
     return NextResponse.json({
       user: c.user,
-      tenant: { id: c.tenant.id, businessName: c.tenant.businessName, template: c.tenant.template, status: c.tenant.status, appointment: Boolean(p), label: BIZ_LABELS[c.tenant.template] || c.tenant.template, word: p?.word || 'order', staffWord: p?.staffWord || 'staff' },
+      tenant: { id: c.tenant.id, businessName: c.tenant.businessName, template: c.tenant.template, status: c.tenant.status, trialEndsAt: c.tenant.trialEndsAt, connected: Boolean(c.tenant.whatsappNumber || c.tenant.wishperSession || c.tenant.metaPhoneNumberId), selfSignup: c.tenant.origin === 'signup', appointment: Boolean(p), label: BIZ_LABELS[c.tenant.template] || c.tenant.template, word: p?.word || 'order', staffWord: p?.staffWord || 'staff' },
     });
   } catch (e) {
     return NextResponse.json({ user: null, error: (e as Error).message }, { status: 500 });

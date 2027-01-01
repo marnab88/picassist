@@ -24,7 +24,7 @@ export default function BizLogin() {
   return (
     <div className="ux-login">
       <div className="ux-login-art">
-        <div className="ux-brand"><i>✦</i>PicAssist</div>
+        <a href="/app" className="ux-brand" style={{ color: '#fff', textDecoration: 'none' }}><i>✦</i>PicAssist</a>
         <div>
           <h2>Every enquiry answered. Every booking kept.</h2>
           <p>Your WhatsApp inbox, leads, calendar and reminders in one place, with the bot working 24×7.</p>
@@ -34,14 +34,14 @@ export default function BizLogin() {
             <div><b>⏰</b>Automatic reminders and follow-ups</div>
           </div>
         </div>
-        <small style={{ color: '#8D95BD' }}>© {new Date().getFullYear()} PicSoftware</small>
+        <a href="/app" style={{ color: '#B8BFDD', fontSize: 13 }}>← See the new features and the video</a>
       </div>
       <div className="ux-login-form">
         <form className="ux-login-card" onSubmit={submit}>
           {!ready ? <div className="ux-skel" style={{ height: 240 }} /> : (
             <>
               <h1>Sign in to your business</h1>
-              <p>Use the username and password your admin gave you.</p>
+              <p>Use your username and password.</p>
               {err && <div className="ux-msg err" role="alert">{err}</div>}
               <label className="ux-field"><span>Username</span>
                 <input value={f.username} onChange={(e) => setF({ ...f, username: e.target.value.toLowerCase() })} autoComplete="username" autoFocus required />
@@ -54,6 +54,9 @@ export default function BizLogin() {
               </label>
               <button className="ux-btn amber" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
               <p className="ux-small" style={{ marginTop: 14, textAlign: 'center' }}>Forgot your password? Ask your business admin to reset it.</p>
+              <div className="ux-small" style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--line)', textAlign: 'center' }}>
+                New to PicAssist? <a href="/app/signup" style={{ color: 'var(--green)', fontWeight: 700 }}>Create your business account</a>
+              </div>
             </>
           )}
         </form>

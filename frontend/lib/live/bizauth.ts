@@ -36,6 +36,12 @@ export async function tenantUsers(tenantId: string) {
   return Object.values(await allBizUsers()).filter((u) => u.tenantId === tenantId).map(publicBiz).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
+/** True when the username belongs to a business user or a super admin. */
+export async function usernameTaken(username: string) {
+  const u = username.trim().toLowerCase();
+  return Boolean((await allBizUsers())[u] || (await kv.get<Record<string, unknown>>('pa:admins'))?.[u]);
+}
+
 export async function createBizUser(tenantId: string, input: { username: string; name: string; password: string; role: BizRole; staffId?: string | null; phone?: string }) {
   const u = input.username.trim().toLowerCase();
   if (!validUsername(u)) throw new Error('Username: 3–32 characters, letters, numbers, dot, dash or underscore');

@@ -48,7 +48,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{n.icon}</svg>{n.label}
               </Link>
             ))}
-            <a href="/app/login" target="_blank" rel="noreferrer">
+            <a href="/app" target="_blank" rel="noreferrer">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7l-5 3V6a2 2 0 0 1 2-2zm3 5v2h10V9H7zm0 4v2h7v-2H7z" /></svg>Business app ↗
             </a>
             <a href="/demo/whatsapp" target="_blank" rel="noreferrer">

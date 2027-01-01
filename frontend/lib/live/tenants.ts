@@ -48,6 +48,7 @@ export type Tenant = {
   updatedAt: string;
   lastActivityAt: string | null;
   automation?: Automation;
+  origin?: 'admin' | 'signup';  // 'signup' = created by the business itself on /app/signup
 };
 
 export type Platform = { defaultChannel: ChannelName; updatedAt: string };
@@ -189,13 +190,13 @@ export async function saveTenantData(t: Tenant, d: BotData) {
   await kv.set(TK.data(t.id), applyShop(d, t));
 }
 
-export async function createTenant(input: Record<string, unknown>): Promise<Tenant> {
+export async function createTenant(input: Record<string, unknown>, extra: Pick<Partial<Tenant>, 'origin'> = {}): Promise<Tenant> {
   const idx = await listTenantsMap();
   const fields = cleanTenantInput(input);
   if (!fields.businessName) throw new Error('Business name is required');
   let id = slug(fields.businessName);
   while (idx[id]) id = `${slug(fields.businessName).slice(0, 26)}-${Math.random().toString(36).slice(2, 6)}`;
-  const t: Tenant = { ...blankTenant(), ...fields, id, shop: { name: fields.businessName, ...(fields.shop || {}) } };
+  const t: Tenant = { ...blankTenant(), ...fields, ...extra, id, shop: { name: fields.businessName, ...(fields.shop || {}) } };
   if (t.status !== 'trial') t.trialEndsAt = null;
   idx[id] = t;
   await kv.set(TK.index, idx);
@@ -251,13 +252,15 @@ export async function saveServices(t: Tenant, services: { code: string; price: n
 export async function routeTenant(channel: ChannelName, key: string | undefined): Promise<Tenant | null> {
   const all = await listTenants(); // suspended shops are still matched, so the message can be logged and skipped
   const p = await getPlatform();
-  const on = all.filter((t) => effectiveChannel(t, p) === channel);
+  const keyOf = (t: Tenant) => (channel === 'wishper' ? t.wishperSession : t.metaPhoneNumberId);
+  // Self sign-ups only get messages once their own session / number is set, so they never take over the pilot shop's fallback.
+  const on = all.filter((t) => effectiveChannel(t, p) === channel && (t.origin !== 'signup' || keyOf(t)));
   if (key) {
     const hit = all.find((t) => (channel === 'wishper' ? t.wishperSession : t.metaPhoneNumberId) === key);
     if (hit) return hit;
   }
   // One shop on this channel without a session/number set: it gets the message.
-  const unkeyed = on.filter((t) => !(channel === 'wishper' ? t.wishperSession : t.metaPhoneNumberId));
+  const unkeyed = on.filter((t) => !keyOf(t));
   if (on.length === 1 && unkeyed.length === 1) return on[0];
   return null;
 }
