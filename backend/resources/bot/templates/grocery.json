@@ -10,6 +10,8 @@
   "bookButton": "Order now",
   "bookWords": "order|buy|chahiye|send|deliver|kharid|saman|ration|grocery|kirana",
   "cart": true,
+  "garmentQuestion": null,
+  "returnQuestion": null,
   "fulfilment": {
     "store": {
       "enabled": true,

@@ -6,7 +6,7 @@
  * Business rules (laundry, grocery, vegetables, salon, gym) come from the template JSON.
  * Keep this file and Engine.php in step: both must pass backend/tests/Bot/scenarios.json.
  */
-import type { BotStore, Button, Customer, Fulfilment, InMessage, ListRow, Order, OrderItem, OutMessage, Outgoing, Service, ShopSettings, Template } from './types';
+import type { BotStore, Button, Customer, Fulfilment, Garment, InMessage, ListRow, Order, OrderItem, OutMessage, Outgoing, Service, ShopSettings, Template } from './types';
 
 const FINAL = ['delivered', 'collected', 'completed', 'cancelled'];
 const CANCELLABLE = ['placed', 'confirmed'];
@@ -54,7 +54,7 @@ export function nextStatuses(tpl: Template, o: Order): string[] {
   return steps;
 }
 
-type CartLine = { sv: Service; qty: number };
+type CartLine = { sv: Service; qty: number; gm?: Garment };
 
 export class BotEngine {
   private s: ShopSettings;
@@ -116,13 +116,24 @@ export class BotEngine {
   private service(code: string | undefined) {
     return this.services().find((x) => x.code === code) || null;
   }
+  /**
+   * Words as they are compared, not as they were typed.
+   *
+   * "&" becomes "and" on both sides, because a shop writes "Wash & Fold" on
+   * its price list and a customer types "wash and fold" — the same thing, and
+   * matching them as different ones lost the whole line.
+   */
+  private words(text: string) {
+    return ` ${text.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9\u0900-\u097f ]/g, ' ').replace(/\s+/g, ' ').trim()} `;
+  }
+
   private matchService(text: string): Service | null {
-    const t = ` ${text.toLowerCase().replace(/[^a-z0-9&\u0900-\u097f ]/g, ' ').replace(/\s+/g, ' ')} `;
+    const t = this.words(text);
     let best: Service | null = null;
     let bestLen = 0;
     for (const sv of this.services()) {
-      for (const w of [sv.name.toLowerCase(), sv.code.toLowerCase().replace(/_/g, ' '), ...(sv.synonyms || [])]) {
-        const word = w.toLowerCase().replace(/[^a-z0-9&\u0900-\u097f ]/g, ' ').replace(/\s+/g, ' ').trim();
+      for (const w of [sv.name, sv.code.replace(/_/g, ' '), ...(sv.synonyms || [])]) {
+        const word = this.words(w).trim();
         if (word && word.length > bestLen && t.includes(` ${word} `)) { best = sv; bestLen = word.length; }
       }
     }
@@ -139,14 +150,40 @@ export class BotEngine {
       createdAt: this.now.toISOString(), lastInboundAt: null,
     };
   }
+  /**
+   * Which way this order goes: collected at the counter, delivered back, or
+   * picked up and delivered. A store order that is to be delivered shares
+   * its first half with a drop-off and its second with a pickup, so it is
+   * neither — it is its own route.
+   */
+  private route(o: { fulfilment: Fulfilment; deliver?: boolean }) {
+    return o.fulfilment === 'store' && o.deliver && this.tpl.pipelines.storeDeliver ? 'storeDeliver' : o.fulfilment;
+  }
   private pipeline(o: Order) {
-    return this.tpl.pipelines[o.fulfilment];
+    return this.tpl.pipelines[this.route(o)] || this.tpl.pipelines[o.fulfilment];
   }
   private label(status: string) {
     return this.tpl.statusLabels[status] || status;
   }
   private fill(text: string, vars: Record<string, string>) {
-    return text.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+    const filled = text.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+
+    /*
+     * A line with nothing readable left on it is not sent.
+     *
+     * A shop that has not filled in its address yet leaves "📍 " behind
+     * when the placeholder comes back empty, and a pin pointing at nothing
+     * reads as a broken message rather than a missing detail.
+     */
+    return filled
+      .split('\n')
+      .filter((line) => line === '' || /[\p{L}\p{N}]/u.test(line))
+      .join('\n');
+  }
+
+  /** The shop's address as a line, or nothing at all if it has not given one. */
+  private placeLine() {
+    return this.s.address ? `📍 ${this.s.address}` : '';
   }
   private modes(): Fulfilment[] {
     return (['store', 'pickup'] as Fulfilment[]).filter((f) => this.tpl.fulfilment[f].enabled && (f === 'store' ? this.s.storeEnabled : this.s.pickupEnabled));
@@ -157,6 +194,11 @@ export class BotEngine {
   private cap(w: string) {
     return w.charAt(0).toUpperCase() + w.slice(1);
   }
+  /** Forget the line being built, garment and all. */
+  private clearPending(c: Customer) {
+    delete c.ctx.pending;
+    delete c.ctx.garment;
+  }
   private hasSelection(c: Customer) {
     return !!(c.ctx.service || c.ctx.cart);
   }
@@ -166,33 +208,112 @@ export class BotEngine {
     if (!c.ctx.cart) return [];
     const res: CartLine[] = [];
     for (const part of c.ctx.cart.split(',')) {
-      const [code, q] = part.split('*');
+      const [code, q, gcode] = part.split('*');
       const sv = this.service(code);
-      if (sv && Number(q) > 0) res.push({ sv, qty: Number(q) });
+      if (sv && Number(q) > 0) res.push({ sv, qty: Number(q), gm: this.garment(gcode) });
     }
     return res;
   }
   private setCart(c: Customer, items: CartLine[]) {
-    c.ctx.cart = items.map((i) => `${i.sv.code}*${i.qty}`).join(',');
+    c.ctx.cart = items.map((i) => `${i.sv.code}*${i.qty}${i.gm ? `*${i.gm.code}` : ''}`).join(',');
   }
-  private addToCart(c: Customer, sv: Service, qty: number) {
+  private addToCart(c: Customer, sv: Service, qty: number, gm?: Garment) {
     const items = this.cartOf(c);
-    const ex = items.find((i) => i.sv.code === sv.code);
-    if (ex) ex.qty = Math.min(ex.qty + qty, 99); else items.push({ sv, qty });
+    /*
+     * Three shirts to iron and two trousers to iron are two lines, not one:
+     * the garment is part of what identifies a line, because it is part of
+     * what the shop will charge for and what the counter has to count.
+     */
+    const ex = items.find((i) => i.sv.code === sv.code && i.gm?.code === gm?.code);
+    if (ex) ex.qty = Math.min(ex.qty + qty, 99); else items.push({ sv, qty, gm });
     this.setCart(c, items);
   }
   private qtyText(qty: number, unit: string) {
     return unit ? `${qty} ${unit}` : `${qty}`;
   }
+
+  // ---------- garments (laundry) ----------
+  private garments(): Garment[] {
+    return (this.s.garments || []).filter((g) => !!g.code && !!g.name);
+  }
+  private garment(code?: string): Garment | undefined {
+    return code ? this.garments().find((g) => g.code === code) : undefined;
+  }
+  /** Loose matching on what the customer typed: "shirts", "2 saree". */
+  private matchGarment(text: string): Garment | undefined {
+    const t = text.toLowerCase().replace(/[^\p{L}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+    if (!t) return undefined;
+    const list = this.garments();
+    const hit = (g: Garment, words: string[]) => words.some((w) => w.length > 2 && g.name.toLowerCase().includes(w));
+    return (
+      list.find((g) => g.name.toLowerCase() === t) ||
+      list.find((g) => t.includes(g.name.toLowerCase())) ||
+      list.find((g) => hit(g, t.split(' ')))
+    );
+  }
+  /**
+   * Whether to ask which garments these are.
+   *
+   * Three things have to be true: the trade has the question at all, the
+   * shop sent a list of garments to choose from, and the service is counted
+   * in pieces rather than weighed. A shop with no garment list — a PicAssist
+   * laundry running on its own catalogue — is never asked.
+   */
+  private asksGarment(sv: Service) {
+    return !!this.tpl.garmentQuestion && sv.itemised === true && this.garments().length > 0;
+  }
+  /** What one piece costs: the shop's garment price where it set one. */
+  private priceOf(sv: Service, gm?: Garment) {
+    const own = gm ? sv.garmentPrices?.[gm.code] : undefined;
+    return typeof own === 'number' && own > 0 ? own : sv.price;
+  }
+  private lineName(i: CartLine) {
+    return i.gm ? `${i.gm.name} — ${i.sv.name}` : i.sv.name;
+  }
+  /**
+   * How many, in words.
+   *
+   * With a garment the garment is the unit — "5 shirts" reads as a person
+   * speaks, where "5 piece shirt" reads as a database row. Without one the
+   * service's own unit does the work: "2 kg", "1 pair".
+   */
+  /** "× 5" for named garments, "× 2 kg" otherwise — the garment is the unit. */
+  private lineQty(i: CartLine) {
+    return i.gm ? String(i.qty) : this.qtyText(i.qty, i.sv.unit);
+  }
+  private pieces(qty: number, sv: Service, gm?: Garment) {
+    if (!gm) return this.qtyText(qty, sv.unit);
+    return `${qty} ${qty === 1 ? gm.name.toLowerCase() : this.plural(gm.name)}`;
+  }
+  /** "shirt" → "shirts", but "trousers" and "shoes" stay as they are. */
+  private plural(name: string) {
+    const n = name.toLowerCase();
+    return /s$/.test(n) ? n : `${n}s`;
+  }
   private cartTotal(items: CartLine[]) {
-    return items.reduce((t, i) => t + i.sv.price * i.qty, 0);
+    return items.reduce((t, i) => t + this.priceOf(i.sv, i.gm) * i.qty, 0);
   }
   private cartLines(items: CartLine[]) {
-    return [...items.map((i) => `• ${i.sv.name} × ${this.qtyText(i.qty, i.sv.unit)}: ${rupees(i.sv.price * i.qty)}`), `*Total: ${rupees(this.cartTotal(items))}*`].join('\n');
+    return [...items.map((i) => `• ${this.lineName(i)} × ${this.lineQty(i)}: ${rupees(this.priceOf(i.sv, i.gm) * i.qty)}`), `*Total: ${rupees(this.cartTotal(items))}*`].join('\n');
   }
   /** "2 kg tomato, 1 kg onion" → cart lines. */
   private parseList(text: string): CartLine[] {
-    const parts = text.toLowerCase().split(/,|\n|;|\+|\band\b|\baur\b/);
+    const found = this.parseParts(text, /,|\n|;|\+|\band\b|\baur\b/);
+    if (found.length) return found;
+    /*
+     * "3 kg wash and iron" is one service, not two.
+     *
+     * "and" is how a customer joins two items, but it is also inside the
+     * names of half a laundry's services, and splitting there threw the
+     * quantity away — the customer said three kilos and the bot asked how
+     * many. So when splitting on it leaves nothing recognisable, the line
+     * is read again whole.
+     */
+    return this.parseParts(text, /,|\n|;|\+/);
+  }
+
+  private parseParts(text: string, sep: RegExp): CartLine[] {
+    const parts = text.toLowerCase().split(sep);
     const res: CartLine[] = [];
     let digits = false;
     for (const p of parts) {
@@ -202,7 +323,12 @@ export class BotEngine {
       if (m) digits = true;
       const qty = m ? Number(m[1]) : 1;
       if (qty < 1 || qty > 99) continue;
-      res.push({ sv, qty });
+      /*
+       * "3 shirts ironing" names both. The garment is only taken when the
+       * service wants one, so "2 kg wash and iron" does not pick up a
+       * garment from a word that happens to look like one.
+       */
+      res.push({ sv, qty, gm: this.asksGarment(sv) ? this.matchGarment(p) : undefined });
     }
     return digits || res.length >= 2 ? res : [];
   }
@@ -273,10 +399,10 @@ export class BotEngine {
   }
 
   private onText(c: Customer, text: string) {
-    if (this.tpl.cart && ['idle', 'choose_service', 'cart', 'choose_qty'].includes(c.state)) {
+    if (this.tpl.cart && ['idle', 'choose_service', 'cart', 'choose_qty', 'choose_garment'].includes(c.state)) {
       const items = this.parseList(text);
       if (items.length) {
-        for (const i of items) this.addToCart(c, i.sv, i.qty);
+        for (const i of items) this.addToCart(c, i.sv, i.qty, i.gm);
         return this.showCart(c, `Added ${items.length} ${items.length === 1 ? 'item' : 'items'} to your cart ✅`);
       }
     }
@@ -298,13 +424,23 @@ export class BotEngine {
         if (sv) return this.chooseService(c, sv);
         break;
       }
+      case 'choose_garment': {
+        const sv = this.service(c.ctx.pending);
+        const gm = this.matchGarment(text);
+        if (sv && gm) return this.askQty(c, sv, undefined, gm);
+        const other = this.matchService(text);
+        if (other) return this.chooseService(c, other);
+        if (sv) return this.askGarment(c, sv, 'I did not recognise that one. Pick from the list, or type it again 👇');
+        break;
+      }
       case 'choose_qty': {
         const n = Number(text.replace(/[^\d]/g, ''));
         const sv = this.service(c.ctx.pending);
-        if (sv && /\d/.test(text) && n >= 1 && n <= 99) { this.addToCart(c, sv, n); delete c.ctx.pending; return this.showCart(c, `Added ${this.qtyText(n, sv.unit)} ${sv.name} ✅`); }
+        const gm = this.garment(c.ctx.garment);
+        if (sv && /\d/.test(text) && n >= 1 && n <= 99) { this.addToCart(c, sv, n, gm); this.clearPending(c); return this.showCart(c, `Added ${this.pieces(n, sv, gm)} ${gm ? `— ${sv.name}` : sv.name} ✅`); }
         const other = this.matchService(text);
         if (other) return this.chooseService(c, other);
-        if (sv) return this.askQty(c, sv, 'Please pick a quantity or type a number, for example *2*.');
+        if (sv) return this.askQty(c, sv, 'Please pick a quantity or type a number, for example *2*.', gm);
         break;
       }
       case 'cart': {
@@ -319,6 +455,13 @@ export class BotEngine {
         if (this.tpl.fulfilment.pickup.enabled && /pick|ghar|home|door|deliver|le jao|aake|bhej/.test(t)) return this.chooseFulfilment(c, 'pickup');
         if (/visit|store|shop|salon|gym|drop|myself|aaunga|aaungi|khud|collect|come/.test(t)) return this.chooseFulfilment(c, 'store');
         this.askFulfilment(c, 'Please tap one of the options below 👇');
+        return;
+      }
+      case 'choose_return': {
+        const t = text.toLowerCase();
+        if (/deliver|bhej|ghar|home|door|drop it|send/.test(t)) return this.chooseReturn(c, true);
+        if (/collect|myself|khud|aaunga|aaungi|pick it|come/.test(t)) return this.chooseReturn(c, false);
+        this.askReturn(c, 'Please tap one of the options below 👇');
         return;
       }
       case 'choose_address': {
@@ -375,7 +518,7 @@ export class BotEngine {
         c.state = 'idle';
         this.send(c.phone, {
           type: 'buttons',
-          text: `🕘 We're open ${this.s.hours}.\n📍 ${this.s.address}${this.s.mapsUrl ? `\n🗺 ${this.s.mapsUrl}` : ''}`,
+          text: [`🕘 We're open ${this.s.hours}.`, this.placeLine(), this.s.mapsUrl ? `🗺 ${this.s.mapsUrl}` : ''].filter(Boolean).join('\n'),
           buttons: [btn('menu:book', this.tpl.bookButton), btn('menu:prices', 'Price list')],
         });
         return;
@@ -418,10 +561,21 @@ export class BotEngine {
       const sv = this.service(arg);
       return sv ? this.chooseService(c, sv) : this.startBooking(c);
     }
+    if (kind === 'gm' && c.ctx.pending) {
+      const sv = this.service(c.ctx.pending);
+      if (sv && arg === 'other') {
+        c.state = 'choose_garment';
+        this.send(c.phone, { type: 'text', text: `What is it? Type the kind of clothing, for example *saree* or *blanket*.` });
+        return;
+      }
+      const gm = this.garment(arg);
+      if (sv && gm) return this.askQty(c, sv, undefined, gm);
+    }
     if (kind === 'qty' && c.ctx.pending) {
       const sv = this.service(c.ctx.pending);
+      const gm = this.garment(c.ctx.garment);
       const n = Number(arg);
-      if (sv && n >= 1) { this.addToCart(c, sv, n); delete c.ctx.pending; return this.showCart(c, `Added ${this.qtyText(n, sv.unit)} ${sv.name} ✅`); }
+      if (sv && n >= 1) { this.addToCart(c, sv, n, gm); this.clearPending(c); return this.showCart(c, `Added ${this.pieces(n, sv, gm)} ${gm ? `— ${sv.name}` : sv.name} ✅`); }
     }
     if (kind === 'cart') {
       if (arg === 'more') return this.startBooking(c);
@@ -429,10 +583,11 @@ export class BotEngine {
       if (arg === 'clear') { c.ctx = {}; return this.startBooking(c, 'Your cart is empty now. 🧹'); }
     }
     if (kind === 'ful' && this.hasSelection(c)) return this.chooseFulfilment(c, arg as Fulfilment);
+    if (kind === 'ret' && this.hasSelection(c)) return this.chooseReturn(c, arg === 'deliver');
     if (kind === 'addr' && this.hasSelection(c)) {
       if (arg === 'saved' && c.address) return this.useAddress(c, c.address);
       c.state = 'ask_address';
-      this.send(c.phone, { type: 'text', text: this.tpl.addressPrompt });
+      this.send(c.phone, { type: 'text', text: this.addressPrompt(c) });
       return;
     }
     if (kind === 'slot' && this.hasSelection(c)) {
@@ -471,22 +626,35 @@ export class BotEngine {
     const list = this.services();
     let text: string;
     if (this.tpl.cart) {
-      const ex = list.slice(0, 2).map((sv, i) => `${i ? 1 : 2} ${sv.unit ? sv.unit + ' ' : ''}${sv.name.replace(/ \(.*\)$/, '').toLowerCase()}`).join(', ');
+      /*
+       * A worked example, built from this shop's own first two services so
+       * it is never a promise of something they do not sell. For per-piece
+       * work it is led by a garment, because that is the phrasing the
+       * parser is best at and the one a customer reaches for: "5 shirts
+       * ironing" rather than "2 piece ironing".
+       */
+      const ex = list.slice(0, 2).map((sv, i) => {
+        const n = i ? 1 : 5;
+        const what = sv.name.replace(/ \(.*\)$/, '').toLowerCase();
+        const gm = this.asksGarment(sv) ? this.garments()[0] : undefined;
+        return gm ? `${this.pieces(n, sv, gm)} ${what}` : `${n} ${sv.unit ? sv.unit + ' ' : ''}${what}`;
+      }).join(', ');
       const inCart = this.cartOf(c).length;
-      text = `${lead ? lead + '\n\n' : ''}What would you like to order? Pick an item, or type your whole list, for example: *${ex}*${inCart ? `\n\n🛒 ${inCart} ${inCart === 1 ? 'item' : 'items'} in your cart` : ''}\n\n${this.tpl.priceNote}`;
+      const prompt = (this.tpl.cartPrompt || 'What would you like to order? Pick an item, or type your whole list, for example: *{example}*').replace('{example}', ex);
+      text = `${lead ? lead + '\n\n' : ''}${prompt}${inCart ? `\n\n🛒 ${inCart} ${inCart === 1 ? 'item' : 'items'} in your cart` : ''}\n\n${this.tpl.priceNote}`;
     } else {
       text = `${lead ? lead + '\n\n' : ''}Which service do you need?\n\n${this.tpl.priceNote}`;
     }
     this.send(c.phone, {
       type: 'list',
       text,
-      button: this.tpl.cart ? 'See items' : 'See services',
+      button: this.tpl.cart ? this.tpl.cartButton || 'See items' : 'See services',
       rows: list.slice(0, 10).map((sv) => row(`svc:${sv.code}`, sv.name, `${priceText(sv.price, sv.unit)}${sv.description ? ` · ${sv.description}` : ''}`)),
     });
   }
 
   private chooseService(c: Customer, sv: Service) {
-    if (this.tpl.cart) return this.askQty(c, sv);
+    if (this.tpl.cart) return this.asksGarment(sv) ? this.askGarment(c, sv) : this.askQty(c, sv);
     c.ctx = { service: sv.code };
     const lead = `*${sv.name}*: ${priceText(sv.price, sv.unit)}${sv.description ? ` (${sv.description})` : ''}.`;
     const modes = this.modes();
@@ -494,14 +662,39 @@ export class BotEngine {
     this.askFulfilment(c, lead);
   }
 
-  private askQty(c: Customer, sv: Service, lead?: string) {
-    c.state = 'choose_qty';
+  private askGarment(c: Customer, sv: Service, lead?: string) {
+    c.state = 'choose_garment';
     c.ctx.pending = sv.code;
+    delete c.ctx.garment;
+    const list = this.garments();
     this.send(c.phone, {
       type: 'list',
-      text: `${lead ? lead + '\n\n' : ''}*${sv.name}*: ${priceText(sv.price, sv.unit)}${sv.description ? ` (${sv.description})` : ''}.\n\nHow many${sv.unit ? ` (${sv.unit})` : ''}? Pick one or type a number.`,
+      text: `${lead ? lead + '\n\n' : ''}*${sv.name}*. ${this.tpl.garmentQuestion}`,
+      button: 'See items',
+      /*
+       * Nine, not ten. WhatsApp allows ten rows and a shop may handle
+       * twenty-five kinds of clothing, so the last row has to be the way
+       * out of the list — otherwise anyone whose garment fell off the end
+       * is stuck choosing something that is not theirs.
+       */
+      rows: [
+        ...list.slice(0, 9).map((g) => row(`gm:${g.code}`, g.name, rupees(this.priceOf(sv, g)))),
+        row('gm:other', 'Something else', 'Type what it is'),
+      ],
+    });
+  }
+
+  private askQty(c: Customer, sv: Service, lead?: string, gm?: Garment) {
+    c.state = 'choose_qty';
+    c.ctx.pending = sv.code;
+    if (gm) c.ctx.garment = gm.code; else delete c.ctx.garment;
+    const price = this.priceOf(sv, gm);
+    const what = gm ? `${gm.name} — ${sv.name}` : sv.name;
+    this.send(c.phone, {
+      type: 'list',
+      text: `${lead ? lead + '\n\n' : ''}*${what}*: ${priceText(price, sv.unit)}${sv.description ? ` (${sv.description})` : ''}.\n\nHow many${gm ? ` ${this.plural(gm.name)}` : sv.unit ? ` (${sv.unit})` : ''}? Pick one or type a number.`,
       button: 'Choose quantity',
-      rows: [1, 2, 3, 4, 5, 10].map((n) => row(`qty:${n}`, this.qtyText(n, sv.unit), rupees(n * sv.price))),
+      rows: [1, 2, 3, 4, 5, 10].map((n) => row(`qty:${n}`, this.pieces(n, sv, gm), rupees(n * price))),
     });
   }
 
@@ -534,7 +727,51 @@ export class BotEngine {
 
   private chooseFulfilment(c: Customer, f: Fulfilment, lead = 'Great!') {
     c.ctx.fulfilment = f === 'pickup' ? 'pickup' : 'store';
-    if (c.ctx.fulfilment === 'store') return this.needsSlot('store') ? this.askSlot(c, lead) : this.showSummary(c);
+    delete c.ctx.deliver;
+    if (c.ctx.fulfilment === 'store') {
+      if (this.asksReturn()) return this.askReturn(c, lead);
+      return this.needsSlot('store') ? this.askSlot(c, lead) : this.showSummary(c);
+    }
+    this.askWhere(c);
+  }
+
+  /**
+   * Whether to ask a customer dropping clothes off how they want them back.
+   *
+   * Only where the shop delivers at all — a counter-only laundry would be
+   * offering something it cannot do. Pickup customers are never asked: if
+   * we come to you, we bring them back to you.
+   */
+  private asksReturn() {
+    return !!this.tpl.returnQuestion && !!this.tpl.returnOptions && this.modes().includes('pickup');
+  }
+
+  private askReturn(c: Customer, lead = 'Great!') {
+    c.state = 'choose_return';
+    const opt = this.tpl.returnOptions!;
+    this.send(c.phone, {
+      type: 'buttons',
+      text: `${lead}\n\n${this.tpl.returnQuestion}`,
+      buttons: [btn('ret:collect', opt.collect.button), btn('ret:deliver', opt.deliver.button)],
+    });
+  }
+
+  private chooseReturn(c: Customer, deliver: boolean) {
+    if (!deliver) {
+      delete c.ctx.deliver;
+      return this.needsSlot('store') ? this.askSlot(c, 'Great!') : this.showSummary(c);
+    }
+    c.ctx.deliver = '1';
+    this.askWhere(c);
+  }
+
+  /** A delivery address is not a pickup address, and asking for the wrong one invites the wrong answer. */
+  private addressPrompt(c: Customer) {
+    return (c.ctx.deliver && this.tpl.deliveryPrompt) || this.tpl.addressPrompt;
+  }
+
+  /** Where to come, whether that is to fetch the clothes or to bring them back. */
+  private askWhere(c: Customer) {
     if (c.address) {
       c.state = 'choose_address';
       this.send(c.phone, {
@@ -545,12 +782,18 @@ export class BotEngine {
       return;
     }
     c.state = 'ask_address';
-    this.send(c.phone, { type: 'text', text: this.tpl.addressPrompt });
+    this.send(c.phone, { type: 'text', text: this.addressPrompt(c) });
   }
 
   private useAddress(c: Customer, address: string) {
     c.address = address;
     c.ctx.address = address;
+    /*
+     * A delivery needs no window. The shop cannot say when the clothes will
+     * be ready until it has seen them, so asking the customer to pick a
+     * delivery time now would be asking them to pick a time nobody can keep.
+     */
+    if (c.ctx.deliver) return this.showSummary(c);
     if (!this.needsSlot('pickup')) { c.ctx.slot = 'As soon as possible'; return this.showSummary(c); }
     this.askSlot(c, 'Got it! 📍');
   }
@@ -580,7 +823,12 @@ export class BotEngine {
     } else {
       lines.push(`🏪 ${this.tpl.fulfilment.store.summary}`);
       if (c.ctx.slot) lines.push(`🗓 ${this.tpl.fulfilment.store.label}: ${c.ctx.slot}`);
-      lines.push(`📍 ${this.s.address}`, `🕘 ${this.s.hours}`);
+      if (c.ctx.deliver && this.tpl.returnOptions) {
+        lines.push(`🛵 ${this.tpl.returnOptions.deliver.summary}`, `📍 ${c.ctx.address}`);
+      } else {
+        if (this.tpl.returnOptions) lines.push(`🏪 ${this.tpl.returnOptions.collect.summary}`);
+        lines.push(...[this.placeLine(), `🕘 ${this.s.hours}`].filter(Boolean));
+      }
     }
     return lines.join('\n');
   }
@@ -602,9 +850,12 @@ export class BotEngine {
     if (this.tpl.cart) {
       const cart = this.cartOf(c);
       if (!cart.length) return this.startBooking(c);
-      items = cart.map((i) => ({ code: i.sv.code, name: i.sv.name, unit: i.sv.unit, price: i.sv.price, qty: i.qty }));
+      items = cart.map((i) => ({
+        code: i.sv.code, name: i.sv.name, unit: i.sv.unit, price: this.priceOf(i.sv, i.gm), qty: i.qty,
+        ...(i.gm ? { garment: i.gm.name, garmentCode: i.gm.code } : {}),
+      }));
       serviceCode = 'CART';
-      serviceName = cut(cart.map((i) => `${i.sv.name} × ${i.qty}`).join(', '), 120);
+      serviceName = cut(cart.map((i) => `${this.lineName(i)} × ${this.lineQty(i)}`).join(', '), 120);
       unit = '';
       unitPrice = this.cartTotal(cart);
       amount = Math.round(unitPrice);
@@ -616,7 +867,9 @@ export class BotEngine {
     const code = `${this.tpl.orderPrefix}${this.store.nextOrderNumber()}`;
     const o: Order = {
       code, phone: c.phone, customerName: c.name || 'Customer', serviceCode, serviceName, unit, unitPrice,
-      fulfilment: pickup ? 'pickup' : 'store', address: pickup ? c.ctx.address || c.address : null,
+      fulfilment: pickup ? 'pickup' : 'store',
+      address: pickup || c.ctx.deliver ? c.ctx.address || c.address : null,
+      ...(!pickup && c.ctx.deliver ? { deliver: true } : {}),
       slotLabel: c.ctx.slot || null, status: 'placed', amount, createdAt: at, updatedAt: at,
       history: [{ status: 'placed', at, by: 'customer' }],
     };
@@ -640,11 +893,32 @@ export class BotEngine {
     if (!last) return this.startBooking(c);
     let what: string;
     if (this.tpl.cart) {
-      const lines = (last.items || []).map((i) => ({ sv: this.service(i.code), qty: i.qty })).filter((i): i is CartLine => !!i.sv);
+      const lines: CartLine[] = [];
+      for (const i of last.items || []) {
+        const sv = this.service(i.code);
+        if (sv) lines.push({ sv, qty: i.qty, gm: this.garment(i.garmentCode) });
+      }
+      /*
+       * An order from before this shop had baskets has no lines, only the
+       * one service it was booked for. Repeating it has to still work:
+       * every order a live shop already took is of that kind, and "book the
+       * same again" must not quietly turn into "start from the beginning".
+       */
+      if (!lines.length) {
+        const sv = this.service(last.serviceCode);
+        if (sv) lines.push({ sv, qty: 1 });
+      }
       if (!lines.length) return this.startBooking(c);
       c.ctx = { fulfilment: last.fulfilment };
       this.setCart(c, lines);
-      what = `${lines.length} ${lines.length === 1 ? 'item' : 'items'}, ${rupees(this.cartTotal(lines))}`;
+      /*
+       * One line is named, not counted. "Repeating your last order: 1 item"
+       * tells the customer nothing they can check; "Wash & iron × 2 kg"
+       * tells them whether it is the right order before they confirm it.
+       */
+      what = lines.length === 1
+        ? `${this.lineName(lines[0])} × ${this.pieces(lines[0].qty, lines[0].sv, lines[0].gm)}, ${rupees(this.cartTotal(lines))}`
+        : `${lines.length} items, ${rupees(this.cartTotal(lines))}`;
     } else {
       const sv = this.service(last.serviceCode);
       if (!sv) return this.startBooking(c);
@@ -681,8 +955,24 @@ export class BotEngine {
       type: 'list',
       text: `You have ${list.length} open orders. Which one would you like to check?`,
       button: 'My orders',
-      rows: list.slice(0, 10).map((o) => row(`status:${o.code}`, `#${o.code} · ${o.serviceName}`, this.label(o.status))),
+      rows: list.slice(0, 10).map((o) => row(`status:${o.code}`, `#${this.shortCode(o.code)} · ${o.serviceName}`, this.label(o.status))),
     });
+  }
+
+  /**
+   * Enough of an order number to tell one of your own orders from another.
+   *
+   * A WhatsApp list row holds 24 characters. PicAssist numbers its own
+   * orders "L1002" and there is room to spare, but a LaundryMate order is
+   * "LM-20270102-00002" — seventeen of them — which left "#LM-20270102-00002
+   * · Ir…" and no way to see which order was which. The date is the same for
+   * every order placed that day, so the tail is the part that distinguishes
+   * them. The full number is still shown everywhere it is quoted.
+   */
+  private shortCode(code: string) {
+    if (code.length <= 10) return code;
+    const tail = code.split('-').pop() || code;
+    return tail.length >= 3 ? tail : code.slice(-6);
   }
 
   private timeline(o: Order) {
@@ -749,11 +1039,18 @@ export class BotEngine {
 
   private orderDetails(o: Order) {
     const head = o.items
-      ? `*#${o.code}* · ${o.items.length} ${o.items.length === 1 ? 'item' : 'items'} · ${rupees(o.unitPrice)}\n${o.items.map((i) => `• ${i.name} × ${this.qtyText(i.qty, i.unit)}`).join('\n')}`
+      ? `*#${o.code}* · ${o.items.length} ${o.items.length === 1 ? 'item' : 'items'} · ${rupees(o.unitPrice)}\n${o.items.map((i) => `• ${i.garment ? `${i.garment} — ${i.name}` : i.name} × ${i.garment ? i.qty : this.qtyText(i.qty, i.unit)}`).join('\n')}`
       : `*#${o.code}* · ${o.serviceName} (${priceText(o.unitPrice, o.unit)})`;
     const where = o.fulfilment === 'pickup'
       ? `🛵 ${this.tpl.fulfilment.pickup.label}: ${o.slotLabel || 'not set'}\n📍 ${o.address}`
-      : `🏪 ${this.tpl.fulfilment.store.ownerLine}${o.slotLabel ? `\n🗓 ${o.slotLabel}` : ''}`;
+      /*
+       * The counter has to know whether the clothes go back out again. A
+       * drop-off that is to be delivered looks exactly like one that will be
+       * collected until somebody reads this line, and by then the customer
+       * is waiting at home for a van nobody sent.
+       */
+      : `🏪 ${this.tpl.fulfilment.store.ownerLine}${o.slotLabel ? `\n🗓 ${o.slotLabel}` : ''}`
+        + (o.deliver && this.tpl.returnOptions ? `\n🛵 ${this.tpl.returnOptions.deliver.summary}\n📍 ${o.address}` : '');
     return [head, `👤 ${o.customerName} · ${displayPhone(o.phone)}`, where, `Status: *${this.label(o.status)}*${o.amount !== null ? ` · ${rupees(o.amount)}` : ''}`].join('\n');
   }
 
@@ -912,7 +1209,9 @@ export class BotEngine {
     const amountLine = o.amount !== null && this.tpl.amountOn.includes(status)
       ? `\n💰 Amount: ${rupees(o.amount)}${this.s.upiId ? `\nPay by UPI to *${this.s.upiId}* or in cash.` : ''}`
       : '';
-    const tpl = this.tpl.customerUpdates[`${status}_${o.fulfilment}`] || this.tpl.customerUpdates[status];
+    const tpl = this.tpl.customerUpdates[`${status}_${this.route(o)}`]
+      || this.tpl.customerUpdates[`${status}_${o.fulfilment}`]
+      || this.tpl.customerUpdates[status];
     if (tpl) {
       this.send(o.phone, {
         type: 'text',

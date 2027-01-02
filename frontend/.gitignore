@@ -5,3 +5,4 @@ out/
 .env.local
 *.tsbuildinfo
 npm-debug.log*
+.scenarios-build/

@@ -11,7 +11,7 @@ import { kv } from './kv';
 import { channelReady, sendMeta, sendMetaTemplate, sendWishper, type ChannelName } from './channels';
 import { parseReply, renderText, type Menu } from './textmode';
 import { TK, effectiveChannel, getPlatform, getTenantData, routeTenant, saveTenantData, touchTenant, type Tenant } from './tenants';
-import { blockedStaffWrite, bookingFailedReplies, cancelFailedReplies, conversationStateOnly, isLaundryMate, loadSession, pushChanges, rewriteCodes, staffWriteBlockedReply, statusUpdateFor, type LmSession, type StatusPush } from './laundrymate';
+import { blockedStaffWrite, bookingFailedReplies, cancelFailedReplies, conversationStateOnly, isLaundryMate, loadSession, pushChanges, rewriteCodes, staffWriteBlockedReply, statusUpdateFor, switchedOff, type LmSession, type StatusPush } from './laundrymate';
 import { bump } from './stats';
 import { withTenantLock, BusyError } from './lock';
 import {
@@ -114,9 +114,10 @@ async function pushToLaundryMate(
   before: BotData,
   after: BotData,
   serviceIds: Record<string, string>,
+  garmentIds: Record<string, string>,
   replies: Outgoing[],
 ): Promise<{ outs: Outgoing[]; newOrders: number }> {
-  const push = await pushChanges(t, from, before, after, serviceIds);
+  const push = await pushChanges(t, from, before, after, serviceIds, garmentIds);
 
   for (const f of push.failed) {
     await log(t, { dir: 'error', channel: source, phone: from, text: `LaundryMate refused ${f.code} (${f.kind}): ${f.reason}` });
@@ -197,7 +198,7 @@ export async function handleInbound(source: ChannelName, routeKey: string | unde
        * roles rather than from a copy that may be a week out of date.
        */
       const linked = isLaundryMate(t);
-      let session: LmSession = { data: kept, serviceIds: {} };
+      let session: LmSession = { data: kept, serviceIds: {}, garmentIds: {} };
 
       if (linked) {
         try {
@@ -209,7 +210,16 @@ export async function handleInbound(source: ChannelName, routeKey: string | unde
            * bookings that will never arrive, so the bot says nothing rather
            * than something wrong, and the shop sees why in its log.
            */
-          await log(t, { dir: 'error', channel: source, phone: from, text: `LaundryMate unreachable: ${(e as Error).message}` });
+          const deliberate = switchedOff(e);
+
+          await log(t, {
+            dir: 'error',
+            channel: source,
+            phone: from,
+            text: deliberate
+              ? `Not answering: ${deliberate}.`
+              : `LaundryMate unreachable: ${(e as Error).message}`,
+          });
 
           /*
            * The message is still recorded. LaundryMate being down is the
@@ -301,7 +311,7 @@ export async function handleInbound(source: ChannelName, routeKey: string | unde
              * message it wants sent; LaundryMate decides the real number, and
              * the swap has to happen while the words are still in hand.
              */
-            const sync = await pushToLaundryMate(t, source, from, before, store.data, session.serviceIds, outs);
+            const sync = await pushToLaundryMate(t, source, from, before, store.data, session.serviceIds, session.garmentIds, outs);
             outs = sync.outs;
             newOrders = sync.newOrders;
             await saveTenantData(t, conversationStateOnly(store.data));

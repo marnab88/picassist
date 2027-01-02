@@ -68,7 +68,15 @@ export type Tenant = {
   updatedAt: string;
   lastActivityAt: string | null;
   automation?: Automation;
-  origin?: 'admin' | 'signup';  // 'signup' = created by the business itself on /app/signup
+  origin?: 'admin' | 'signup' | 'laundrymate';  // 'signup' = created by the business itself on /app/signup; 'laundrymate' = created for a LaundryMate shop
+
+  /**
+   * The shop's id in LaundryMate, when it was created from there.
+   *
+   * Kept so the same shop provisioned twice — a retry, a replayed job —
+   * finds itself rather than appearing again under a near-identical name.
+   */
+  laundrymateTenantId: string;
 };
 
 export type Platform = { defaultChannel: ChannelName; updatedAt: string };
@@ -151,7 +159,7 @@ export function blankTenant(): Tenant {
     id: '', businessName: '', template: 'laundry', ownerName: '', ownerEmail: '', ownerPhone: '', city: '', gstin: '',
     plan: 'starter', status: 'trial', trialEndsAt: new Date(now.getTime() + 14 * 864e5).toISOString(), paidUntil: null,
     channel: 'default', whatsappNumber: '', wishperSession: '', metaPhoneNumberId: '',
-    laundrymateUrl: '', laundrymateToken: '', laundrymateCallbackSecret: '', shop: {}, notes: '',
+    laundrymateUrl: '', laundrymateToken: '', laundrymateCallbackSecret: '', laundrymateTenantId: '', shop: {}, notes: '',
     createdAt: now.toISOString(), updatedAt: now.toISOString(), lastActivityAt: null,
   };
 }
@@ -162,7 +170,7 @@ const slug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]
 export function cleanTenantInput(input: Record<string, unknown>): Partial<Tenant> {
   const out: Partial<Tenant> = {};
   const str = (k: keyof Tenant, max = 200) => { if (typeof input[k] === 'string') (out as Record<string, unknown>)[k] = (input[k] as string).trim().slice(0, max); };
-  (['businessName', 'ownerName', 'ownerEmail', 'city', 'gstin', 'wishperSession', 'metaPhoneNumberId', 'laundrymateToken', 'laundrymateCallbackSecret'] as const).forEach((k) => str(k));
+  (['businessName', 'ownerName', 'ownerEmail', 'city', 'gstin', 'wishperSession', 'metaPhoneNumberId', 'laundrymateToken', 'laundrymateCallbackSecret', 'laundrymateTenantId'] as const).forEach((k) => str(k));
 
   /*
    * Trailing slash removed so the base can be joined without doubling it,
@@ -235,6 +243,15 @@ export async function createTenant(input: Record<string, unknown>, extra: Pick<P
   return t;
 }
 
+/** The shop created for this LaundryMate tenant, if there is one. */
+export async function tenantForLaundryMate(laundrymateTenantId: string): Promise<Tenant | null> {
+  if (!laundrymateTenantId) return null;
+
+  const all = await listTenants();
+
+  return all.find((t) => t.laundrymateTenantId === laundrymateTenantId) ?? null;
+}
+
 export async function updateTenant(id: string, input: Record<string, unknown>): Promise<Tenant> {
   const idx = await listTenantsMap();
   const cur = idx[id];
@@ -285,7 +302,13 @@ export async function routeTenant(channel: ChannelName, key: string | undefined)
   const p = await getPlatform();
   const keyOf = (t: Tenant) => (channel === 'wishper' ? t.wishperSession : t.metaPhoneNumberId);
   // Self sign-ups only get messages once their own session / number is set, so they never take over the pilot shop's fallback.
-  const on = all.filter((t) => effectiveChannel(t, p) === channel && (t.origin !== 'signup' || keyOf(t)));
+  /*
+   * A shop that did not come from this admin only gets messages once its own
+   * session / number is set. Without that an auto-provisioned LaundryMate
+   * shop, created with no number yet, would join the pool that competes for
+   * the unrouted fallback and could take the pilot shop's messages.
+   */
+  const on = all.filter((t) => effectiveChannel(t, p) === channel && (t.origin === 'admin' || !t.origin || keyOf(t)));
   if (key) {
     const hit = all.find((t) => (channel === 'wishper' ? t.wishperSession : t.metaPhoneNumberId) === key);
     if (hit) return hit;

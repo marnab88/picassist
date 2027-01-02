@@ -10,6 +10,8 @@
   "bookButton": "Book now",
   "bookWords": "book|order|appointment|visit|service|repair|enquiry|inquiry|chahiye|need|want|request",
   "cart": false,
+  "garmentQuestion": null,
+  "returnQuestion": null,
   "fulfilment": {
     "store": {
       "enabled": true,

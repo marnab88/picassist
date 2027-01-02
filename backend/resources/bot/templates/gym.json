@@ -10,6 +10,8 @@
   "bookButton": "Book a visit",
   "bookWords": "book|join|trial|membership|plan|visit|workout|gym|fitness|yoga|zumba|trainer",
   "cart": false,
+  "garmentQuestion": null,
+  "returnQuestion": null,
   "fulfilment": {
     "store": {
       "enabled": true,

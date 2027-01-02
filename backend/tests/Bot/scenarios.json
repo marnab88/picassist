@@ -53,7 +53,8 @@
        "to": "919876500001",
        "type": "list",
        "contains": [
-        "Which service do you need?"
+        "What do you need done?",
+        "5 shirts ironing, 1 kg wash & iron"
        ],
        "rows": [
         "svc:IRON",
@@ -75,9 +76,57 @@
      "expect": [
       {
        "to": "919876500001",
-       "type": "buttons",
+       "type": "list",
        "contains": [
         "*Wash & iron*: ₹60 per kg",
+        "How many (kg)?"
+       ],
+       "rows": [
+        "qty:1",
+        "qty:2",
+        "qty:3",
+        "qty:4",
+        "qty:5",
+        "qty:10"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "qty:4"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "Added 4 kg Wash & iron",
+        "• Wash & iron × 4 kg: ₹240",
+        "*Total: ₹240*"
+       ],
+       "ids": [
+        "cart:more",
+        "cart:checkout",
+        "cart:clear"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500001",
+     "send": {
+      "type": "button",
+      "id": "cart:checkout"
+     },
+     "expect": [
+      {
+       "to": "919876500001",
+       "type": "buttons",
+       "contains": [
+        "🛒 Your order: 1 item, ₹240.",
         "How would you like to give us your clothes?"
        ],
        "ids": [
@@ -140,8 +189,10 @@
        "to": "919876500001",
        "type": "buttons",
        "contains": [
+        "Please confirm",
         "Pickup: Today, 1–3 pm",
-        "House 12, Gandhi Nagar"
+        "House 12, Gandhi Nagar",
+        "*Total: ₹240*"
        ],
        "ids": [
         "confirm:yes",
@@ -172,10 +223,8 @@
        "to": "919000000001",
        "type": "buttons",
        "contains": [
-        "New order",
-        "Ramesh Kumar",
-        "+91 98765 00001",
-        "Today, 1–3 pm"
+        "🆕 New order",
+        "• Wash & iron × 4 kg"
        ],
        "ids": [
         "o:L1002:picked_up",
@@ -187,8 +236,8 @@
        "to": "919000000002",
        "type": "buttons",
        "contains": [
-        "New pickup",
-        "maps.google.com"
+        "🛵 New pickup",
+        "House 12, Gandhi Nagar"
        ],
        "ids": [
         "o:L1002:picked_up"
@@ -214,7 +263,7 @@
        "to": "919000000001",
        "type": "buttons",
        "contains": [
-        "Updated #L1002",
+        "✅ Updated #L1002",
         "Status: *Picked up*"
        ],
        "ids": [
@@ -255,7 +304,7 @@
        "to": "919000000002",
        "type": "buttons",
        "contains": [
-        "Ready to deliver"
+        "📦 Ready to deliver"
        ],
        "ids": [
         "o:L1002:out_for_delivery"
@@ -275,6 +324,7 @@
        "type": "buttons",
        "contains": [
         "Status: *Ready*",
+        "Wash & iron × 4 kg",
         "✅ Picked up",
         "⚪ Out for delivery",
         "₹240"
@@ -304,7 +354,7 @@
        "to": "919000000002",
        "type": "buttons",
        "contains": [
-        "Updated #L1002"
+        "Status: *Out for delivery*"
        ],
        "ids": [
         "o:L1002:delivered"
@@ -314,7 +364,7 @@
        "to": "919000000001",
        "type": "text",
        "contains": [
-        "now *Out for delivery*"
+        "#L1002 is now *Out for delivery*"
        ]
       }
      ]
@@ -345,7 +395,7 @@
        "to": "919000000001",
        "type": "text",
        "contains": [
-        "now *Delivered*"
+        "#L1002 is now *Delivered*"
        ]
       }
      ]
@@ -361,7 +411,7 @@
        "to": "919876500001",
        "type": "buttons",
        "contains": [
-        "Welcome back"
+        "What would you like to do?"
        ],
        "ids": [
         "menu:book",
@@ -389,7 +439,7 @@
        "to": "919811100002",
        "type": "buttons",
        "contains": [
-        "Hi Priya! 👋 Welcome back"
+        "What would you like to do?"
        ],
        "ids": [
         "menu:book",
@@ -410,8 +460,16 @@
        "to": "919811100002",
        "type": "list",
        "contains": [
-        "Repeating your last order: *Wash & iron*",
+        "Repeating your last order: *Wash & iron × 1 kg, ₹60*",
         "Lake View"
+       ],
+       "rows": [
+        "slot:2026-12-15:13:00-15:00",
+        "slot:2026-12-15:17:00-19:00",
+        "slot:2026-12-16:09:00-11:00",
+        "slot:2026-12-16:13:00-15:00",
+        "slot:2026-12-16:17:00-19:00",
+        "slot:2026-12-17:09:00-11:00"
        ]
       }
      ]
@@ -427,7 +485,8 @@
        "to": "919811100002",
        "type": "buttons",
        "contains": [
-        "Please confirm"
+        "Please confirm",
+        "• Wash & iron × 1 kg: ₹60"
        ],
        "ids": [
         "confirm:yes",
@@ -448,20 +507,32 @@
        "type": "buttons",
        "contains": [
         "*#L1002* is confirmed"
+       ],
+       "ids": [
+        "status:L1002",
+        "menu:book"
        ]
       },
       {
        "to": "919000000001",
        "type": "buttons",
        "contains": [
-        "Priya Das"
+        "🆕 New order"
+       ],
+       "ids": [
+        "o:L1002:picked_up",
+        "o:L1002:ready",
+        "o:L1002:cancelled"
        ]
       },
       {
        "to": "919000000002",
        "type": "buttons",
        "contains": [
-        "New pickup"
+        "🛵 New pickup"
+       ],
+       "ids": [
+        "o:L1002:picked_up"
        ]
       }
      ]
@@ -484,7 +555,7 @@
        "to": "919876500002",
        "type": "text",
        "contains": [
-        "May I know your name?"
+        "Welcome to *Sparkle Laundry*"
        ]
       }
      ]
@@ -501,6 +572,11 @@
        "type": "buttons",
        "contains": [
         "Nice to meet you, Anita!"
+       ],
+       "ids": [
+        "menu:book",
+        "menu:status",
+        "menu:prices"
        ]
       }
      ]
@@ -514,9 +590,80 @@
      "expect": [
       {
        "to": "919876500002",
+       "type": "list",
+       "contains": [
+        "*Dry cleaning*. Which items are these?"
+       ],
+       "rows": [
+        "gm:SHIRT",
+        "gm:TROUSERS",
+        "gm:SAREE",
+        "gm:KURTA",
+        "gm:SUIT",
+        "gm:other"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "text",
+      "text": "saree"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "list",
+       "contains": [
+        "*Saree — Dry cleaning*: ₹150 per piece",
+        "How many sarees?"
+       ],
+       "rows": [
+        "qty:1",
+        "qty:2",
+        "qty:3",
+        "qty:4",
+        "qty:5",
+        "qty:10"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "button",
+      "id": "qty:2"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
        "type": "buttons",
        "contains": [
-        "*Dry cleaning*: ₹150 per piece"
+        "Added 2 sarees — Dry cleaning",
+        "• Saree — Dry cleaning × 2: ₹300"
+       ],
+       "ids": [
+        "cart:more",
+        "cart:checkout",
+        "cart:clear"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "button",
+      "id": "cart:checkout"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "How would you like to give us your clothes?"
        ],
        "ids": [
         "ful:store",
@@ -537,7 +684,29 @@
        "to": "919876500002",
        "type": "buttons",
        "contains": [
+        "And how would you like them back?"
+       ],
+       "ids": [
+        "ret:collect",
+        "ret:deliver"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "button",
+      "id": "ret:collect"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "Please confirm",
         "drop off your clothes at the store",
+        "You'll collect them from the store",
         "Shop 4, Main Road"
        ],
        "ids": [
@@ -559,13 +728,18 @@
        "type": "buttons",
        "contains": [
         "*#L1002* is confirmed"
+       ],
+       "ids": [
+        "status:L1002",
+        "menu:book"
        ]
       },
       {
        "to": "919000000001",
        "type": "buttons",
        "contains": [
-        "drop off at the store"
+        "🆕 New order",
+        "• Saree — Dry cleaning × 2"
        ],
        "ids": [
         "o:L1002:received",
@@ -586,7 +760,8 @@
        "to": "919876500002",
        "type": "buttons",
        "contains": [
-        "Status: *Order placed*"
+        "Status: *Order placed*",
+        "Saree — Dry cleaning × 2"
        ],
        "ids": [
         "cancel:L1002",
@@ -607,13 +782,40 @@
        "type": "buttons",
        "contains": [
         "*#L1002* is cancelled"
+       ],
+       "ids": [
+        "menu:book",
+        "menu:status",
+        "menu:repeat"
        ]
       },
       {
        "to": "919000000001",
        "type": "text",
        "contains": [
-        "Anita cancelled order #L1002"
+        "cancelled order #L1002",
+        "Saree — Dry cleaning × 2"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "button",
+      "id": "menu:repeat"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "Please confirm",
+        "• Saree — Dry cleaning × 2: ₹300"
+       ],
+       "ids": [
+        "confirm:yes",
+        "confirm:no"
        ]
       }
      ]
@@ -636,7 +838,7 @@
        "to": "919876500002",
        "type": "text",
        "contains": [
-        "name"
+        "Welcome to *Sparkle Laundry*"
        ]
       }
      ]
@@ -652,7 +854,12 @@
        "to": "919876500002",
        "type": "buttons",
        "contains": [
-        "Anita"
+        "Nice to meet you, Anita!"
+       ],
+       "ids": [
+        "menu:book",
+        "menu:status",
+        "menu:prices"
        ]
       }
      ]
@@ -668,7 +875,15 @@
        "to": "919876500002",
        "type": "list",
        "contains": [
-        "Which service"
+        "What do you need done?"
+       ],
+       "rows": [
+        "svc:IRON",
+        "svc:WASH_IRON",
+        "svc:WASH_FOLD",
+        "svc:DRY_CLEAN",
+        "svc:SHOE",
+        "svc:BLANKET"
        ]
       }
      ]
@@ -682,9 +897,85 @@
      "expect": [
       {
        "to": "919876500002",
+       "type": "list",
+       "contains": [
+        "*Ironing*. Which items are these?"
+       ],
+       "rows": [
+        "gm:SHIRT",
+        "gm:TROUSERS",
+        "gm:SAREE",
+        "gm:KURTA",
+        "gm:SUIT",
+        "gm:other"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "button",
+      "id": "gm:TROUSERS"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "list",
+       "contains": [
+        "*Trousers — Ironing*: ₹10 per piece",
+        "How many trousers?"
+       ],
+       "rows": [
+        "qty:1",
+        "qty:2",
+        "qty:3",
+        "qty:4",
+        "qty:5",
+        "qty:10"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "button",
+      "id": "qty:10"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
        "type": "buttons",
        "contains": [
-        "Ironing"
+        "Added 10 trousers — Ironing",
+        "• Trousers — Ironing × 10: ₹100"
+       ],
+       "ids": [
+        "cart:more",
+        "cart:checkout",
+        "cart:clear"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "button",
+      "id": "cart:checkout"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "How would you like to give us your clothes?"
+       ],
+       "ids": [
+        "ful:store",
+        "ful:pickup",
+        "menu:main"
        ]
       }
      ]
@@ -700,7 +991,50 @@
        "to": "919876500002",
        "type": "buttons",
        "contains": [
-        "confirm"
+        "And how would you like them back?"
+       ],
+       "ids": [
+        "ret:collect",
+        "ret:deliver"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "button",
+      "id": "ret:deliver"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "text",
+       "contains": [
+        "delivery address"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
+      "type": "text",
+      "text": "Flat 9, Nayabazar, Cuttack"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "Please confirm",
+        "• Trousers — Ironing × 10: ₹100",
+        "We'll deliver them to your door",
+        "Flat 9, Nayabazar"
+       ],
+       "ids": [
+        "confirm:yes",
+        "confirm:no"
        ]
       }
      ]
@@ -717,13 +1051,25 @@
        "type": "buttons",
        "contains": [
         "#L1002"
+       ],
+       "ids": [
+        "status:L1002",
+        "menu:book"
        ]
       },
       {
        "to": "919000000001",
        "type": "buttons",
        "contains": [
-        "New order"
+        "🆕 New order",
+        "• Trousers — Ironing × 10",
+        "We'll deliver them to your door",
+        "Flat 9, Nayabazar"
+       ],
+       "ids": [
+        "o:L1002:received",
+        "o:L1002:ready",
+        "o:L1002:cancelled"
        ]
       }
      ]
@@ -739,14 +1085,14 @@
        "to": "919876500002",
        "type": "text",
        "contains": [
-        "received your clothes"
+        "We've received your clothes"
        ]
       },
       {
        "to": "919000000001",
        "type": "text",
        "contains": [
-        "now *Received at store*"
+        "#L1002 is now *Received at store*"
        ]
       }
      ]
@@ -762,17 +1108,15 @@
        "to": "919876500002",
        "type": "text",
        "contains": [
-        "ready for collection",
-        "₹300",
-        "Shop 4, Main Road",
-        "8 am to 9 pm"
+        "is ready. We'll deliver it soon",
+        "₹300"
        ]
       },
       {
        "to": "919000000001",
        "type": "text",
        "contains": [
-        "now *Ready*"
+        "#L1002 is now *Ready*"
        ]
       }
      ]
@@ -788,6 +1132,29 @@
     {
      "from": "919876500002",
      "send": {
+      "type": "text",
+      "text": "status"
+     },
+     "expect": [
+      {
+       "to": "919876500002",
+       "type": "buttons",
+       "contains": [
+        "Status: *Ready*",
+        "✅ Received at store",
+        "⚪ Out for delivery",
+        "⚪ Delivered"
+       ],
+       "ids": [
+        "menu:main",
+        "menu:book"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500002",
+     "send": {
       "type": "button",
       "id": "cancel:L1002"
      },
@@ -798,6 +1165,11 @@
        "contains": [
         "can't be cancelled",
         "already ready"
+       ],
+       "ids": [
+        "menu:book",
+        "menu:status",
+        "menu:repeat"
        ]
       }
      ]
@@ -1039,6 +1411,323 @@
     }
    ],
    "template": "laundry"
+  },
+  {
+   "name": "A shop that has not filled in its address yet",
+   "shop": "laundry_new",
+   "now": "2026-12-15T03:30:00Z",
+   "steps": [
+    {
+     "from": "919876500009",
+     "send": {
+      "type": "text",
+      "text": "Hi"
+     },
+     "expect": [
+      {
+       "to": "919876500009",
+       "type": "text",
+       "contains": [
+        "Welcome to *Fresh Start Laundry*"
+       ],
+       "absent": [
+        "📍"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500009",
+     "send": {
+      "type": "text",
+      "text": "Sunil"
+     },
+     "expect": [
+      {
+       "to": "919876500009",
+       "type": "buttons",
+       "contains": [
+        "Nice to meet you, Sunil!"
+       ],
+       "ids": [
+        "menu:book",
+        "menu:status",
+        "menu:prices"
+       ],
+       "absent": [
+        "📍"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500009",
+     "send": {
+      "type": "text",
+      "text": "where are you located"
+     },
+     "expect": [
+      {
+       "to": "919876500009",
+       "type": "buttons",
+       "contains": [
+        "We're open 8 am to 9 pm"
+       ],
+       "ids": [
+        "menu:book",
+        "menu:prices"
+       ],
+       "absent": [
+        "📍"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500009",
+     "send": {
+      "type": "button",
+      "id": "menu:book"
+     },
+     "expect": [
+      {
+       "to": "919876500009",
+       "type": "list",
+       "contains": [
+        "What do you need done?"
+       ],
+       "rows": [
+        "svc:IRON",
+        "svc:WASH_IRON",
+        "svc:WASH_FOLD",
+        "svc:DRY_CLEAN",
+        "svc:SHOE",
+        "svc:BLANKET"
+       ],
+       "absent": [
+        "📍"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500009",
+     "send": {
+      "type": "button",
+      "id": "svc:IRON"
+     },
+     "expect": [
+      {
+       "to": "919876500009",
+       "type": "list",
+       "contains": [
+        "Which items are these?"
+       ],
+       "rows": [
+        "gm:SHIRT",
+        "gm:TROUSERS",
+        "gm:SAREE",
+        "gm:KURTA",
+        "gm:SUIT",
+        "gm:other"
+       ],
+       "absent": [
+        "📍"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500009",
+     "send": {
+      "type": "button",
+      "id": "gm:SHIRT"
+     },
+     "expect": [
+      {
+       "to": "919876500009",
+       "type": "list",
+       "contains": [
+        "How many shirts?"
+       ],
+       "rows": [
+        "qty:1",
+        "qty:2",
+        "qty:3",
+        "qty:4",
+        "qty:5",
+        "qty:10"
+       ],
+       "absent": [
+        "📍"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500009",
+     "send": {
+      "type": "button",
+      "id": "qty:3"
+     },
+     "expect": [
+      {
+       "to": "919876500009",
+       "type": "buttons",
+       "contains": [
+        "• Shirt — Ironing × 3: ₹30"
+       ],
+       "ids": [
+        "cart:more",
+        "cart:checkout",
+        "cart:clear"
+       ],
+       "absent": [
+        "📍"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500009",
+     "send": {
+      "type": "button",
+      "id": "cart:checkout"
+     },
+     "expect": [
+      {
+       "to": "919876500009",
+       "type": "buttons",
+       "contains": [
+        "How would you like to give us your clothes?"
+       ],
+       "ids": [
+        "ful:store",
+        "ful:pickup",
+        "menu:main"
+       ],
+       "absent": [
+        "📍"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500009",
+     "send": {
+      "type": "button",
+      "id": "ful:store"
+     },
+     "expect": [
+      {
+       "to": "919876500009",
+       "type": "buttons",
+       "contains": [
+        "And how would you like them back?"
+       ],
+       "ids": [
+        "ret:collect",
+        "ret:deliver"
+       ],
+       "absent": [
+        "📍"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500009",
+     "send": {
+      "type": "button",
+      "id": "ret:collect"
+     },
+     "expect": [
+      {
+       "to": "919876500009",
+       "type": "buttons",
+       "contains": [
+        "Please confirm",
+        "You'll collect them from the store"
+       ],
+       "ids": [
+        "confirm:yes",
+        "confirm:no"
+       ],
+       "absent": [
+        "📍"
+       ]
+      }
+     ]
+    },
+    {
+     "from": "919876500009",
+     "send": {
+      "type": "button",
+      "id": "confirm:yes"
+     },
+     "expect": [
+      {
+       "to": "919876500009",
+       "type": "buttons",
+       "contains": [
+        "*#L2001* is confirmed"
+       ],
+       "ids": [
+        "status:L2001",
+        "menu:book"
+       ],
+       "absent": [
+        "📍"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "buttons",
+       "contains": [
+        "🆕 New order"
+       ],
+       "ids": [
+        "o:L2001:received",
+        "o:L2001:ready",
+        "o:L2001:cancelled"
+       ],
+       "absent": [
+        "📍"
+       ]
+      }
+     ]
+    },
+    {
+     "ownerUpdate": {
+      "code": "L2001",
+      "status": "ready",
+      "amount": 45
+     },
+     "expect": [
+      {
+       "to": "919876500009",
+       "type": "text",
+       "contains": [
+        "is ready for collection",
+        "₹45"
+       ],
+       "absent": [
+        "📍"
+       ]
+      },
+      {
+       "to": "919000000001",
+       "type": "text",
+       "contains": [
+        "#L2001 is now *Ready*"
+       ],
+       "absent": [
+        "📍"
+       ]
+      }
+     ]
+    }
+   ]
   },
   {
    "name": "Grocery: typed shopping list, cart, home delivery",
@@ -2660,7 +3349,29 @@
     ],
     "utcOffsetMinutes": 330,
     "pickupEnabled": true,
-    "storeEnabled": true
+    "storeEnabled": true,
+    "garments": [
+     {
+      "code": "SHIRT",
+      "name": "Shirt"
+     },
+     {
+      "code": "TROUSERS",
+      "name": "Trousers"
+     },
+     {
+      "code": "SAREE",
+      "name": "Saree"
+     },
+     {
+      "code": "KURTA",
+      "name": "Kurta"
+     },
+     {
+      "code": "SUIT",
+      "name": "Suit"
+     }
+    ]
    },
    "customers": [
     {
@@ -2670,7 +3381,7 @@
      "lat": null,
      "lng": null,
      "state": "idle",
-     "ctx": {},
+     "ctx": [],
      "lastOrderCode": "L1001",
      "createdAt": "2026-11-20T05:00:00Z",
      "lastInboundAt": "2026-12-08T05:00:00Z"
@@ -2741,7 +3452,7 @@
      "lat": null,
      "lng": null,
      "state": "idle",
-     "ctx": {},
+     "ctx": [],
      "lastOrderCode": "G1001",
      "createdAt": "2026-11-20T05:00:00Z",
      "lastInboundAt": "2026-12-08T05:00:00Z"
@@ -2835,7 +3546,7 @@
      "lat": null,
      "lng": null,
      "state": "idle",
-     "ctx": {},
+     "ctx": [],
      "lastOrderCode": "V1001",
      "createdAt": "2026-11-20T05:00:00Z",
      "lastInboundAt": "2026-12-08T05:00:00Z"
@@ -2920,7 +3631,7 @@
      "lat": null,
      "lng": null,
      "state": "idle",
-     "ctx": {},
+     "ctx": [],
      "lastOrderCode": "S1001",
      "createdAt": "2026-11-20T05:00:00Z",
      "lastInboundAt": "2026-12-08T05:00:00Z"
@@ -2994,7 +3705,7 @@
      "lat": null,
      "lng": null,
      "state": "idle",
-     "ctx": {},
+     "ctx": [],
      "lastOrderCode": "M1001",
      "createdAt": "2026-11-20T05:00:00Z",
      "lastInboundAt": "2026-12-08T05:00:00Z"
@@ -3069,7 +3780,7 @@
      "lat": null,
      "lng": null,
      "state": "idle",
-     "ctx": {},
+     "ctx": [],
      "lastOrderCode": "B1001",
      "createdAt": "2026-11-20T05:00:00Z",
      "lastInboundAt": "2026-12-08T05:00:00Z"
@@ -3106,6 +3817,59 @@
     }
    ],
    "seq": 1001
+  },
+  "laundry_new": {
+   "settings": {
+    "name": "Fresh Start Laundry",
+    "template": "laundry",
+    "address": "",
+    "mapsUrl": null,
+    "hours": "8 am to 9 pm, Monday to Saturday",
+    "upiId": "sparklelaundry@upi",
+    "reviewUrl": "https://g.page/r/sparkle/review",
+    "ownerPhones": [
+     "919000000001"
+    ],
+    "riderPhones": [
+     "919000000002"
+    ],
+    "pickupSlots": [
+     "09:00-11:00",
+     "13:00-15:00",
+     "17:00-19:00"
+    ],
+    "closedDays": [
+     0
+    ],
+    "utcOffsetMinutes": 330,
+    "pickupEnabled": true,
+    "storeEnabled": true,
+    "garments": [
+     {
+      "code": "SHIRT",
+      "name": "Shirt"
+     },
+     {
+      "code": "TROUSERS",
+      "name": "Trousers"
+     },
+     {
+      "code": "SAREE",
+      "name": "Saree"
+     },
+     {
+      "code": "KURTA",
+      "name": "Kurta"
+     },
+     {
+      "code": "SUIT",
+      "name": "Suit"
+     }
+    ]
+   },
+   "customers": [],
+   "orders": [],
+   "seq": 2000
   }
  }
 }

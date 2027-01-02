@@ -10,6 +10,8 @@
   "bookButton": "Order now",
   "bookWords": "order|buy|chahiye|send|deliver|sabzi|sabji|vegetable|fruit|fresh",
   "cart": true,
+  "garmentQuestion": null,
+  "returnQuestion": null,
   "fulfilment": {
     "store": {
       "enabled": true,

@@ -9,7 +9,21 @@
   "priceNote": "These are base prices. The final bill is made after we count your clothes at the store.",
   "bookButton": "Book a service",
   "bookWords": "book|pick ?up|order|iron|wash|press|clean|kapd|dhul|dhona|laundry",
-  "cart": false,
+  "cart": true,
+  "garmentQuestion": "Which items are these? Pick one, then tell me how many.",
+  "returnQuestion": "And how would you like them back?",
+  "returnOptions": {
+    "collect": {
+      "button": "I'll collect them",
+      "summary": "You'll collect them from the store"
+    },
+    "deliver": {
+      "button": "Deliver to my door",
+      "summary": "We'll deliver them to your door"
+    }
+  },
+  "cartPrompt": "What do you need done? Pick a service, or type your whole list, for example: *{example}*",
+  "cartButton": "See services",
   "fulfilment": {
     "store": {
       "enabled": true,
@@ -35,6 +49,7 @@
     "store": "When will you visit the store?"
   },
   "addressPrompt": "Please send your pickup address: house number, street and a landmark. Or share your location 📍",
+  "deliveryPrompt": "Please send your delivery address: house number, street and a landmark. Or share your location 📍",
   "services": [
     {
       "code": "IRON",
@@ -49,7 +64,8 @@
         "istri",
         "istari",
         "steam"
-      ]
+      ],
+      "itemised": true
     },
     {
       "code": "WASH_IRON",
@@ -64,7 +80,8 @@
         "dhulai",
         "dhona",
         "dhulai press"
-      ]
+      ],
+      "itemised": false
     },
     {
       "code": "WASH_FOLD",
@@ -78,7 +95,8 @@
         "fold",
         "wash only",
         "washing"
-      ]
+      ],
+      "itemised": false
     },
     {
       "code": "DRY_CLEAN",
@@ -96,7 +114,8 @@
         "sari",
         "blazer",
         "jacket"
-      ]
+      ],
+      "itemised": true
     },
     {
       "code": "SHOE",
@@ -111,7 +130,8 @@
         "sneakers",
         "joota",
         "juta"
-      ]
+      ],
+      "itemised": false
     },
     {
       "code": "BLANKET",
@@ -128,7 +148,8 @@
         "rajai",
         "kambal",
         "bedsheet"
-      ]
+      ],
+      "itemised": false
     }
   ],
   "pipelines": {
@@ -146,6 +167,14 @@
       "in_process",
       "ready",
       "collected"
+    ],
+    "storeDeliver": [
+      "placed",
+      "received",
+      "in_process",
+      "ready",
+      "out_for_delivery",
+      "delivered"
     ]
   },
   "statusLabels": {
@@ -216,6 +245,7 @@
     "out_for_delivery": "🛵 Order *#{code}* is out for delivery and will reach you soon.{amount}",
     "delivered": "🎉 Order *#{code}* has been delivered. Thank you for choosing {shop}!{review}",
     "collected": "🎉 Thank you for collecting order *#{code}*. See you again at {shop}!{review}",
-    "cancelled": "❌ Order *#{code}* has been cancelled by the shop. Please call us if you have any questions."
+    "cancelled": "❌ Order *#{code}* has been cancelled by the shop. Please call us if you have any questions.",
+    "ready_storeDeliver": "✅ Good news, {name}! Order *#{code}* is ready. We'll deliver it soon.{amount}"
   }
 }

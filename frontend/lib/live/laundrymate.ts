@@ -31,12 +31,22 @@ const TIMEOUT_MS = 8000;
 export type LmService = {
   id: string; code: string; name: string; unit: string; price: number;
   description: string | null; synonyms: string[]; active: boolean;
+  /** Counted in pieces rather than weighed, so the bot asks which garments. */
+  itemised: boolean;
+  /** Garments this service is priced differently for, by garment code. */
+  garmentPrices: Record<string, number>;
 };
+
+/** A kind of clothing the shop handles. */
+export type LmGarment = { id: string; code: string; name: string };
 
 export type LmOrder = {
   code: string; phone: string; customerName: string;
   serviceCode: string; serviceName: string; unit: string; unitPrice: number;
-  items: { code: string; name: string; unit: string; price: number; qty: number }[];
+  items: {
+    code: string; name: string; unit: string; price: number; qty: number;
+    garment?: string | null; garmentCode?: string | null;
+  }[];
   fulfilment: 'store' | 'pickup'; address: string | null; slotLabel: string | null;
   status: string; amount: number | null; amountDue: number | null;
   createdAt: string | null; updatedAt: string | null; history: never[];
@@ -49,12 +59,29 @@ export type LmSnapshot = {
     ownerPhones: string[]; riderPhones: string[]; bookingEnabled: boolean;
   };
   services: LmService[];
+  garments: LmGarment[];
 
   /** Whether `orders` is the shop's open work or this one caller's own. */
   staff: boolean;
   customer: { phone: string; name: string | null; address: string | null; lat: number | null; lng: number | null } | null;
   orders: LmOrder[];
 };
+
+/**
+ * Was this refusal somebody's decision rather than a fault?
+ *
+ * A shop switched off by support, or a business account suspended, is
+ * working exactly as intended. Logging it beside genuine outages sends
+ * whoever reads that feed looking for a broken connection that is fine.
+ */
+export function switchedOff(e: unknown): string | null {
+  const code = (e as { code?: string } | null)?.code;
+
+  if (code === 'chatbot_disabled') return 'switched off by support';
+  if (code === 'tenant_suspended') return 'the business account is suspended';
+
+  return null;
+}
 
 /** A shop is LaundryMate-backed once it has somewhere to ask and something to ask with. */
 export function isLaundryMate(t: Tenant): boolean {
@@ -121,6 +148,8 @@ export function toBotData(snap: LmSnapshot, kept: BotData, phone: string): BotDa
     ...(s.description ? { description: s.description } : {}),
     ...(s.synonyms.length ? { synonyms: s.synonyms } : {}),
     active: s.active,
+    itemised: s.itemised === true,
+    ...(s.garmentPrices && Object.keys(s.garmentPrices).length ? { garmentPrices: s.garmentPrices } : {}),
   }));
 
   const orders: Record<string, Order> = {};
@@ -141,7 +170,29 @@ export function toBotData(snap: LmSnapshot, kept: BotData, phone: string): BotDa
       createdAt: o.createdAt || new Date().toISOString(),
       updatedAt: o.updatedAt || new Date().toISOString(),
       history: [],
-      ...(o.items.length > 1 ? { items: o.items } : {}),
+      /*
+       * Every line, not just baskets of two or more.
+       *
+       * This used to be `length > 1`, on the grounds that a single line said
+       * nothing the order's own summary fields did not. A garment line says
+       * plenty: which garment, how many, and at what rate. Leaving it out
+       * made "book the same again" re-book two sarees at ₹140 as one
+       * unspecified ironing at ₹15.
+       */
+      ...(o.items.length
+        ? {
+            items: o.items.map(({ garment, garmentCode, ...i }) => ({
+              ...i,
+              ...(garment ? { garment } : {}),
+              /*
+               * Kept so "book the same again" books the same thing: the
+               * engine matches a garment back by code, and the garment is
+               * what its price depends on.
+               */
+              ...(garmentCode ? { garmentCode } : {}),
+            })),
+          }
+        : {}),
     };
   }
 
@@ -187,8 +238,20 @@ export function toBotData(snap: LmSnapshot, kept: BotData, phone: string): BotDa
     ownerPhones: snap.shop.ownerPhones,
     riderPhones: snap.shop.riderPhones,
     ...(snap.shop.mapsUrl ? { mapsUrl: snap.shop.mapsUrl } : {}),
-    pickupEnabled: snap.shop.bookingEnabled && (kept.settings.pickupEnabled ?? true),
-    storeEnabled: snap.shop.bookingEnabled && (kept.settings.storeEnabled ?? true),
+    /*
+     * LaundryMate's answer, and only LaundryMate's.
+     *
+     * This used to be `bookingEnabled && kept.settings.pickupEnabled`, which
+     * latched: the derived value is saved back with the conversation, so a
+     * shop that could not be booked into once could never be booked into
+     * again — the `false` it had written was read as its own preference on
+     * the next message, and `true && false` stays false however many branches
+     * the shop goes on to open. For a LaundryMate-backed shop, whether it
+     * takes bookings is LaundryMate's to say, so it is asked every time.
+     */
+    pickupEnabled: snap.shop.bookingEnabled,
+    storeEnabled: snap.shop.bookingEnabled,
+    garments: (snap.garments || []).map((g) => ({ code: g.code, name: g.name })),
   };
 
   return { ...kept, settings, services, orders, customers };
@@ -222,6 +285,8 @@ export async function pushChanges(
   after: BotData,
   /** Service code as the engine knows it → LaundryMate's own id. */
   serviceIds: Record<string, string>,
+  /** Garment code as the engine knows it → LaundryMate's own id. */
+  garmentIds: Record<string, string> = {},
 ): Promise<PushResult> {
   const result: PushResult = { codeMap: {}, placed: 0, failed: [] };
 
@@ -232,7 +297,7 @@ export async function pushChanges(
 
     if (!was) {
       try {
-        const real = await placeOrder(t, order, serviceIds, after.settings);
+        const real = await placeOrder(t, order, serviceIds, garmentIds, after.settings);
         result.codeMap[code] = real;
         result.placed += 1;
       } catch (e) {
@@ -261,20 +326,69 @@ async function placeOrder(
   t: Tenant,
   order: Order,
   serviceIds: Record<string, string>,
+  garmentIds: Record<string, string>,
   settings: ShopSettings,
 ): Promise<string> {
-  // The engine speaks in service codes; LaundryMate needs its own id.
-  const serviceId = serviceIds[order.serviceCode];
+  /*
+   * The basket, line for line.
+   *
+   * The engine speaks in its own short codes and LaundryMate needs its own
+   * ids, so every line is translated here. A line whose service no longer
+   * exists is not quietly dropped: the customer was quoted for it and the
+   * shop would be short of the work, so the whole booking stops and the bot
+   * tells them to ring the shop.
+   */
+  const lines = (order.items || []).map((i) => {
+    const serviceId = serviceIds[i.code];
 
-  if (!serviceId) throw new Error(`no LaundryMate service for code ${order.serviceCode}`);
+    if (!serviceId) throw new Error(`no LaundryMate service for code ${i.code}`);
 
-  const placed = await call<{ code: string }>(t, 'POST', 'orders', {
+    const garmentId = i.garmentCode ? garmentIds[i.garmentCode] : undefined;
+    const weight = /^(kg|kilo|kilogram)/i.test(i.unit);
+
+    return {
+      service_id: serviceId,
+      ...(garmentId ? { garment_type_id: garmentId } : {}),
+      ...(weight ? { weight: i.qty } : { quantity: i.qty }),
+    };
+  });
+
+  /*
+   * An order with no lines is one the engine booked before baskets existed,
+   * or one of a template that does not use them. It still has the single
+   * service it was booked for, and LaundryMate still accepts that shape.
+   */
+  /*
+   * Bringing the clothes in and getting them back are two decisions.
+   *
+   * `fulfilment` answers the first; LaundryMate used to infer the second
+   * from it, which made a drop-off-then-deliver order impossible to place —
+   * the counter saw "customer will collect" and nobody was sent. Both are
+   * stated here, so the order records what the customer actually chose.
+   * Where to deliver is not sent with the order: the address reaches
+   * LaundryMate on the customer, pushed just before this, exactly as a
+   * pickup address does.
+   */
+  const body: Record<string, unknown> = {
     phone: order.phone,
     name: order.customerName,
-    service_id: serviceId,
     fulfilment: order.fulfilment,
+    pickup_required: order.fulfilment === 'pickup',
+    delivery_required: order.fulfilment === 'pickup' || order.deliver === true,
     ...slotFrom(order.slotLabel, settings.utcOffsetMinutes ?? 330),
-  });
+  };
+
+  if (lines.length) {
+    body.items = lines;
+  } else {
+    const serviceId = serviceIds[order.serviceCode];
+
+    if (!serviceId) throw new Error(`no LaundryMate service for code ${order.serviceCode}`);
+
+    body.service_id = serviceId;
+  }
+
+  const placed = await call<{ code: string }>(t, 'POST', 'orders', body);
 
   return placed.code;
 }
@@ -397,7 +511,15 @@ export function serviceIds(snap: LmSnapshot): Record<string, string> {
   return map;
 }
 
-export type LmSession = { data: BotData; serviceIds: Record<string, string> };
+/** Garment code as the engine knows it → LaundryMate's own id. */
+export function garmentIds(snap: LmSnapshot): Record<string, string> {
+  const map: Record<string, string> = {};
+  for (const g of snap.garments || []) map[g.code] = g.id;
+
+  return map;
+}
+
+export type LmSession = { data: BotData; serviceIds: Record<string, string>; garmentIds: Record<string, string> };
 
 /**
  * The snapshot the engine will run against, for one inbound message.
@@ -409,7 +531,7 @@ export type LmSession = { data: BotData; serviceIds: Record<string, string> };
 export async function loadSession(t: Tenant, phone: string, kept: BotData): Promise<LmSession> {
   const snap = await fetchSnapshot(t, phone);
 
-  return { data: toBotData(snap, kept, phone), serviceIds: serviceIds(snap) };
+  return { data: toBotData(snap, kept, phone), serviceIds: serviceIds(snap), garmentIds: garmentIds(snap) };
 }
 
 /**

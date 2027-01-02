@@ -10,6 +10,8 @@
   "bookButton": "Book appointment",
   "bookWords": "book|appointment|slot|haircut|hair|facial|cut|spa|makeup|beard|shave|nail",
   "cart": false,
+  "garmentQuestion": null,
+  "returnQuestion": null,
   "fulfilment": {
     "store": {
       "enabled": true,

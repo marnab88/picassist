@@ -34,7 +34,14 @@ function run_bot_scenarios(string $file, ?array &$dump = null): array
     foreach ($spec['scenarios'] as $sc) {
         $key = $sc['template'] ?? 'laundry';
         $tpl = Templates::get($key);
-        $shop = $spec['shops'][$key];
+
+        /*
+         * The shop is usually the template's own, but a scenario may name
+         * another — a shop that has not filled in its address yet, say,
+         * which the shared fixture cannot be without breaking every other
+         * scenario that reads an address off it.
+         */
+        $shop = $spec['shops'][$sc['shop'] ?? $key];
         $services = array_map(fn ($s) => $s + ['active' => true], $tpl['services']);
         $customers = [];
         foreach ($shop['customers'] as $c) {
@@ -70,6 +77,17 @@ function run_bot_scenarios(string $file, ?array &$dump = null): array
                 foreach ($ex['contains'] ?? [] as $want) {
                     if (! str_contains($o['message']['text'], $want)) {
                         $errs[] = "#$j missing \"$want\"";
+                    }
+                }
+                /*
+                 * What must not be there. Some things are only wrong by
+                 * their presence — a shop with no address on file should
+                 * send no pin at all, and every assertion about what a
+                 * message does say would pass while it said "📍 " anyway.
+                 */
+                foreach ($ex['absent'] ?? [] as $unwanted) {
+                    if (str_contains($o['message']['text'], $unwanted)) {
+                        $errs[] = "#$j should not contain \"$unwanted\"";
                     }
                 }
                 if (isset($ex['ids']) && array_column($o['message']['buttons'] ?? [], 'id') !== $ex['ids']) {

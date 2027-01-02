@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "outDir": ".scenarios-build",
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "scripts/run-scenarios.ts"
+  ]
+}

@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "scenarios": "tsc -p tsconfig.scenarios.json && node .scenarios-build/scripts/run-scenarios.js"
   },
   "dependencies": {
     "next": "^15.3.0",
