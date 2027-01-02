@@ -50,8 +50,9 @@ export async function logSystem(channel: ChannelName, phone: string, text: strin
 const preview = (m: Outgoing['message']) => m.type === 'text' ? m.text : m.type === 'buttons' ? `${m.text}\n[${m.buttons.map((b) => b.title).join('] [')}]` : `${m.text}\n[${m.rows.map((r) => r.title).join('] [')}]`;
 
 /** Sends bot replies and records them. `customers` are phones whose messages belong in the inbox. */
-async function deliver(t: Tenant, channel: ChannelName, outs: Outgoing[], customers: Set<string> = new Set(), by = 'bot') {
+async function deliver(t: Tenant, channel: ChannelName, outs: Outgoing[], customers: Set<string> = new Set(), by = 'bot'): Promise<string[]> {
   const tpl = TEMPLATES[t.template];
+  const errors: string[] = [];
   for (const o of outs) {
     let text = preview(o.message), status: 'sent' | 'failed' = 'sent', error: string | undefined;
     try {
@@ -66,10 +67,12 @@ async function deliver(t: Tenant, channel: ChannelName, outs: Outgoing[], custom
       await log(t, { dir: 'out', channel, phone: o.to, text });
     } catch (e) {
       status = 'failed'; error = (e as Error).message;
+      errors.push(error);
       await log(t, { dir: 'error', channel, phone: o.to, text: error });
     }
     if (customers.has(o.to)) await addMessage(t.id, o.to, { at: new Date().toISOString(), dir: 'out', by, text, status, error }).catch(() => {});
   }
+  return errors;
 }
 
 const appUrl = (path = '') => `${(process.env.NEXT_PUBLIC_SITE_URL || 'https://picassist.vercel.app').replace(/\/$/, '')}/app${path}`;
@@ -422,7 +425,9 @@ export async function deliverStatusPush(t: Tenant, push: StatusPush): Promise<{ 
 /** Sends a plain message from the admin to check a tenant's channel works. */
 export async function sendTest(t: Tenant, to: string, text: string) {
   const p = await getPlatform();
-  await deliver(t, effectiveChannel(t, p), [{ to: normalizePhone(to), message: { type: 'text', text } }]);
+  const errors = await deliver(t, effectiveChannel(t, p), [{ to: normalizePhone(to), message: { type: 'text', text } }]);
+  // Say why, instead of a green "sent" for a message that never left.
+  if (errors.length) throw Object.assign(new Error(errors[0]), { status: 502 });
 }
 
 export class WindowError extends Error { status = 422; code = 'window'; }
