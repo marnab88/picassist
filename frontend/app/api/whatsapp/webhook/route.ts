@@ -19,6 +19,7 @@ export async function GET(req: Request) {
 
 type MetaMsg = {
   from: string; id: string; type: string;
+  referral?: { source_id?: string; source_url?: string; headline?: string };
   text?: { body: string };
   interactive?: { type: string; button_reply?: { id: string; title?: string }; list_reply?: { id: string; title?: string } };
   button?: { text: string };
@@ -55,7 +56,7 @@ export async function POST(req: Request) {
       for (const { m, pid } of msgs) {
         const em = toEngine(m);
         if (!em) continue;
-        try { await handleInbound('meta', pid, m.from, em, `m:${m.id}`); } catch (e) { console.error('PicAssist meta webhook', e); }
+        try { await handleInbound('meta', pid, m.from, em, `m:${m.id}`, { adRef: m.referral ? (m.referral.source_id || m.referral.source_url || m.referral.headline || 'ad') : undefined }); } catch (e) { console.error('PicAssist meta webhook', e); }
       }
     });
   }

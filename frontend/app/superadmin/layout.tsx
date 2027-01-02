@@ -5,5 +5,5 @@ import './admin.css';
 export const metadata: Metadata = { title: 'Super admin | PicAssist', robots: { index: false, follow: false } };
 
 export default function SuperAdminLayout({ children }: { children: ReactNode }) {
-  return <div className="ad-root">{children}</div>;
+  return <div className="ux-root">{children}</div>;
 }

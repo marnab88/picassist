@@ -49,6 +49,9 @@ export type LmSnapshot = {
     ownerPhones: string[]; riderPhones: string[]; bookingEnabled: boolean;
   };
   services: LmService[];
+
+  /** Whether `orders` is the shop's open work or this one caller's own. */
+  staff: boolean;
   customer: { phone: string; name: string | null; address: string | null; lat: number | null; lng: number | null } | null;
   orders: LmOrder[];
 };
@@ -160,7 +163,12 @@ export function toBotData(snap: LmSnapshot, kept: BotData, phone: string): BotDa
       lng: snap.customer?.lng ?? remembered?.lng ?? null,
       state: remembered?.state ?? 'new',
       ctx: remembered?.ctx ?? {},
-      lastOrderCode: remembered?.lastOrderCode ?? snap.orders[0]?.code ?? null,
+      /*
+       * Only a customer's own order can be their last one. For a staff
+       * phone `orders` is the whole shop's, and picking the newest would
+       * make `status` report somebody else's laundry.
+       */
+      lastOrderCode: remembered?.lastOrderCode ?? (snap.staff ? null : snap.orders[0]?.code ?? null),
       createdAt: remembered?.createdAt ?? new Date().toISOString(),
       lastInboundAt: remembered?.lastInboundAt ?? null,
     };
@@ -415,6 +423,54 @@ export async function loadSession(t: Tenant, phone: string, kept: BotData): Prom
  */
 export function conversationStateOnly(d: BotData): BotData {
   return { ...d, services: [], orders: {}, threads: {} };
+}
+
+/**
+ * Did a staff member just try to change something the shop owns?
+ *
+ * The engine was built to be the system of record, so a staff member typing
+ * `ready 7` moves the order, bills it and messages the customer, all before
+ * anyone could object. Against LaundryMate none of that may stand: the shop
+ * moves its own orders on its counter screen, and a status typed into
+ * WhatsApp would be a second place the truth lives.
+ *
+ * Catching it by comparing before and after, rather than by reading the
+ * message, is deliberate — there are a dozen ways to phrase `ready`, and
+ * only one way for the data to come out different.
+ */
+export function blockedStaffWrite(before: BotData, after: BotData): { kind: 'status' | 'price'; code: string } | null {
+  for (const [code, o] of Object.entries(after.orders)) {
+    const was = before.orders[code];
+
+    if (!was) continue;
+    if (was.status !== o.status) return { kind: 'status', code };
+  }
+
+  for (const svc of after.services) {
+    const was = before.services.find((x) => x.code === svc.code);
+
+    if (was && was.price !== svc.price) return { kind: 'price', code: svc.name };
+  }
+
+  return null;
+}
+
+/**
+ * What to tell a staff member whose command could not be carried out.
+ *
+ * It names the thing they were trying to change and where to go instead,
+ * because "not allowed" from a bot that clearly knows the order is worse
+ * than no answer at all.
+ */
+export function staffWriteBlockedReply(
+  to: string,
+  blocked: { kind: 'status' | 'price'; code: string },
+): Outgoing[] {
+  const text = blocked.kind === 'status'
+    ? `Your orders live in LaundryMate, so I can't move *#${blocked.code}* from here.\n\nMark it there and I'll tell the customer straight away. 👍`
+    : `Prices come from LaundryMate, so I can't change *${blocked.code}* from here.\n\nUpdate it in your catalogue there and I'll quote the new price on the next message.`;
+
+  return [{ to, message: { type: 'text', text } }];
 }
 
 /**

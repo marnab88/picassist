@@ -3,7 +3,7 @@ import Pia from '../Pia';
 const COLUMNS: { title: string; links: [string, string, boolean?][] }[] = [
   {
     title: 'Product',
-    links: [['WhatsApp bot demo', '/demo/whatsapp'], ['Pricing', '/#pricing'], ['Owner app', '/owner'], ['Start free trial', '/signup'], ['Log in', '/login']],
+    links: [['WhatsApp bot demo', '/demo/whatsapp'], ['Pricing', '/#pricing'], ['Business app', '/app'], ['Start free trial', '/signup'], ['Log in', '/login']],
   },
   {
     title: 'Industries',

@@ -97,6 +97,9 @@ export default function LoginForm() {
           <p style={{ margin: 0, textAlign: 'center', fontSize: 14, color: '#8C92B5' }}>
             Don't have an account? <a href="/signup" style={{ fontWeight: 700 }}>Start your 14-day free trial</a>
           </p>
+          <p style={{ margin: 0, textAlign: 'center', fontSize: 14, color: '#8C92B5' }}>
+            Shop owner or staff? <a href="/app/login" style={{ fontWeight: 700 }}>Sign in to the business app →</a>
+          </p>
         </form>
       )}
     </AuthShell>

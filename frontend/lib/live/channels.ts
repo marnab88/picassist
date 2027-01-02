@@ -67,3 +67,18 @@ export async function sendMeta(to: string, m: OutMessage, phoneNumberId?: string
   if (!res.ok) throw new Error(`Meta send failed (${res.status}): ${j.error?.message || ''}`);
   return j.messages?.[0]?.id || '';
 }
+
+/** Meta: an approved template, for messages outside the 24-hour customer-service window. Params fill {{1}}, {{2}}… */
+export async function sendMetaTemplate(to: string, name: string, lang: string, params: string[], phoneNumberId?: string): Promise<string> {
+  if (!env.metaToken || !(phoneNumberId || env.metaPhoneId)) throw new Error('META_ACCESS_TOKEN / META_PHONE_NUMBER_ID are not set');
+  const body = {
+    messaging_product: 'whatsapp', to, type: 'template',
+    template: { name, language: { code: lang }, components: [{ type: 'body', parameters: params.map((p) => ({ type: 'text', text: p.replace(/\s*\n+\s*/g, ' · ').slice(0, 1000) })) }] },
+  };
+  const res = await fetch(`https://graph.facebook.com/${env.metaVersion}/${phoneNumberId || env.metaPhoneId}/messages`, {
+    method: 'POST', headers: { Authorization: `Bearer ${env.metaToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store',
+  });
+  const j = (await res.json().catch(() => ({}))) as { messages?: { id: string }[]; error?: { message?: string } };
+  if (!res.ok) throw new Error(`Meta template failed (${res.status}): ${j.error?.message || ''}`);
+  return j.messages?.[0]?.id || '';
+}

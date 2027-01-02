@@ -168,3 +168,25 @@ Vercel environment variables:
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Added automatically by Vercel's Upstash Redis integration (keeps orders between requests) |
 | `WHATSAPP_CHANNEL` | Optional default before anything is saved: `wishper` (default) or `meta` |
 | `META_ACCESS_TOKEN`, `META_PHONE_NUMBER_ID`, `META_APP_SECRET`, `META_VERIFY_TOKEN` | Later, for the Meta Cloud API channel |
+
+
+## Booking & lead follow-up (business app)
+
+Built from the *WhatsApp Booking & Lead Follow-Up Automation PRD v1.0*, on the live Vercel app.
+
+**For customers on WhatsApp**
+- New business types with an appointment bot: **clinic**, **coaching institute**, **real estate** (`lib/live/presets.ts`, `lib/live/apptbot.ts`).
+  Guided questions, live free times from the booking engine, 5-minute hold, confirmation with a booking ID, reschedule / cancel (with cut-off), timings and fees, "talk to our team", urgent clinic messages routed with 108 advice.
+- `STOP` / `START` opt-out for every business; handoff to a person pauses the bot.
+
+**Booking engine** (`lib/live/booking.ts`): services with duration, buffer, price and eligible staff; staff hours inside opening hours; holidays and time off; slot search in the tenant time zone (IST); holds; confirm / reschedule / cancel / check-in / attended / no-show with history and versions.
+Every change runs inside a per-tenant Redis lock (`lib/live/lock.ts`) and re-checks overlaps, so two requests can never book the same or an overlapping slot.
+
+**Leads, contacts and inbox** (`lib/live/crm.ts`): one contact per number with source (WhatsApp, ad, QR, walk-in, phone, referral…) and consent; leads move New → Engaged → Qualified → Booking → Booked → Attended / No-show / Lost with a full history; per-customer message threads; conversation owner bot/person with takeover / resume (version-checked).
+
+**Reminders & follow-ups** (`lib/live/followups.ts`): 24 h and 2 h reminders tied to the appointment version, nudges when a customer stops replying (2 h / 1 day / 3 days), no-show rebooking, thank-you with Google review link; quiet hours; opt-out; Meta 24-hour window (approved template outside it). Due jobs run from `GET /api/cron/tick` (GitHub Actions every 5 min + Vercel cron daily) and opportunistically on webhooks and page loads.
+
+**Business app** at `/app` (`/app/login`): Overview, Inbox (3-pane), Leads (board + list), Calendar (day / week / agenda), Services & staff, Automation, Team. Roles: admin, receptionist, staff (own calendar only).
+Super admin creates the first login on the tenant's **Business app** tab and can **Open business app** for support (2-hour session tied to the super admin sign-in).
+
+Extra environment variable: `CRON_SECRET` (long random string) on Vercel **and** as a GitHub repository secret, so the reminders workflow can call the tick endpoint.

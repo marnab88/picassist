@@ -81,6 +81,15 @@ export const kv = {
   async claim(key: string, ttlMs: number): Promise<boolean> {
     return (await run(['SET', key, '1', 'NX', 'PX', ttlMs])) === 'OK';
   },
+  /** Takes a lock with an owner token; false if someone else holds it. */
+  async lock(key: string, token: string, ttlMs: number): Promise<boolean> {
+    return (await run(['SET', key, token, 'NX', 'PX', ttlMs])) === 'OK';
+  },
+  /** Releases a lock only if this token still owns it. */
+  async unlock(key: string, token: string) {
+    const v = (await run(['GET', key])) as string | null;
+    if (v === token) await run(['DEL', key]);
+  },
   async push(key: string, value: unknown, keep: number) {
     await run(['LPUSH', key, JSON.stringify(value)]);
     await run(['LTRIM', key, 0, keep - 1]);

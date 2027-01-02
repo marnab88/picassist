@@ -48,35 +48,35 @@ export default function TenantsList() {
 
   return (
     <>
-      <div className="ad-head">
+      <div className="ux-head">
         <div><h1>Tenants</h1><p>Every business using PicAssist, with its plan, WhatsApp channel and activity.</p></div>
-        <div className="ad-head-r"><button className="ad-btn amber" onClick={() => { setF({ ...EMPTY }); setAdding(true); }}>＋ Add tenant</button></div>
+        <div className="ux-head-r"><button className="ux-btn amber" onClick={() => { setF({ ...EMPTY }); setAdding(true); }}>＋ Add tenant</button></div>
       </div>
 
-      <div className="ad-toolbar">
+      <div className="ux-toolbar">
         <input placeholder="Search name, owner, phone, city…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search tenants" />
-        <div className="ad-seg" role="tablist">
+        <div className="ux-seg" role="tablist">
           {(['all', 'active', 'trial', 'suspended'] as const).map((k) => (
             <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{k === 'all' ? 'All' : k[0].toUpperCase() + k.slice(1)} · {counts[k]}</button>
           ))}
         </div>
       </div>
 
-      <section className="ad-card" style={{ paddingBottom: 20 }}>
+      <section className="ux-card" style={{ paddingBottom: 20 }}>
         {!rows ? <Skeleton h={260} /> : shown.length === 0 ? (
-          <div className="ad-empty"><b>{rows.length ? 'No tenants match' : 'No tenants yet'}</b>{rows.length ? 'Try another search or filter.' : 'Add your first business to put its WhatsApp number to work.'}</div>
+          <div className="ux-empty"><b>{rows.length ? 'No tenants match' : 'No tenants yet'}</b>{rows.length ? 'Try another search or filter.' : 'Add your first business to put its WhatsApp number to work.'}</div>
         ) : (
-          <div className="ad-table-wrap">
-            <table className="ad-table">
+          <div className="ux-table-wrap">
+            <table className="ux-table">
               <thead><tr><th>Business</th><th>Owner</th><th>WhatsApp</th><th>Plan</th><th>Status</th><th>Orders 30d</th><th>Revenue 30d</th><th>Last active</th></tr></thead>
               <tbody>
                 {shown.map((r) => {
                   const left = r.status === 'trial' ? daysLeft(r.trialEndsAt) : null;
                   return (
                     <tr key={r.id} className="click" onClick={() => { location.href = `/superadmin/tenants/${r.id}`; }}>
-                      <td><div className="ad-biz"><BizIcon t={r.template} /><span><b>{r.businessName}</b><small>{BIZ[r.template]?.label}{r.city ? ` · ${r.city}` : ''}</small></span></div></td>
+                      <td><div className="ux-biz"><BizIcon t={r.template} /><span><b>{r.businessName}</b><small>{BIZ[r.template]?.label}{r.city ? ` · ${r.city}` : ''}</small></span></div></td>
                       <td>{r.ownerName || '–'}<small>{r.ownerPhone || r.ownerEmail}</small></td>
-                      <td>{r.whatsappNumber || '–'}<small><span className={`ad-badge ${r.channel === 'default' ? 'plain' : r.channel}`} style={{ marginTop: 4 }}>{r.channel === 'default' ? 'Default channel' : r.channel === 'meta' ? 'Meta' : 'Wishper'}</span></small></td>
+                      <td>{r.whatsappNumber || '–'}<small><span className={`ux-badge ${r.channel === 'default' ? 'plain' : r.channel}`} style={{ marginTop: 4 }}>{r.channel === 'default' ? 'Default channel' : r.channel === 'meta' ? 'Meta' : 'Wishper'}</span></small></td>
                       <td>{PLAN_INFO[r.plan].name}<small>{rupees(PLAN_INFO[r.plan].price)}/mo</small></td>
                       <td><StatusBadge s={r.status} />{left !== null && <small style={{ marginTop: 4 }}>{left <= 0 ? 'Trial ended' : `${left}d left`}</small>}</td>
                       <td><b>{num(r.stats.orders30)}</b><small>{r.stats.open} open</small></td>
@@ -94,8 +94,8 @@ export default function TenantsList() {
       {adding && (
         <Modal title="Add a tenant" sub="A new business on PicAssist. You can fill in the shop details on the next screen." onClose={() => setAdding(false)}>
           <form onSubmit={create}>
-            {err && <div className="ad-msg err">{err}</div>}
-            <div className="ad-form">
+            {err && <div className="ux-msg err">{err}</div>}
+            <div className="ux-form">
               <label className="wide">Business name<input value={f.businessName} onChange={(e) => setF({ ...f, businessName: e.target.value })} required autoFocus placeholder="Sparkle Laundry" /></label>
               <label>Business type
                 <select value={f.template} onChange={(e) => setF({ ...f, template: e.target.value })}>
@@ -124,9 +124,9 @@ export default function TenantsList() {
               </label>
               <label>Wishper session code <em>if using Wishper</em><input value={f.wishperSession} onChange={(e) => setF({ ...f, wishperSession: e.target.value.trim() })} placeholder="9febc6cd-…" /></label>
             </div>
-            <div className="ad-actions">
-              <button type="button" className="ad-btn ghost" onClick={() => setAdding(false)}>Cancel</button>
-              <button className="ad-btn amber" disabled={busy}>{busy ? 'Creating…' : 'Create tenant'}</button>
+            <div className="ux-actions">
+              <button type="button" className="ux-btn ghost" onClick={() => setAdding(false)}>Cancel</button>
+              <button className="ux-btn amber" disabled={busy}>{busy ? 'Creating…' : 'Create tenant'}</button>
             </div>
           </form>
         </Modal>

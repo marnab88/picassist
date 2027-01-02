@@ -39,27 +39,30 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <MeCtx.Provider value={me}>
-      <div className={`ad-shell ${open ? 'open' : ''}`}>
-        <aside className="ad-side" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
-          <div className="ad-brand"><i>✦</i><span>PicAssist<small>Super admin</small></span></div>
-          <nav className="ad-nav">
+      <div className={`ux-shell ${open ? 'open' : ''}`}>
+        <aside className="ux-side" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
+          <div className="ux-brand"><i>✦</i><span>PicAssist<small>Super admin</small></span></div>
+          <nav className="ux-nav">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} className={active(n.href) ? 'on' : ''}>
                 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{n.icon}</svg>{n.label}
               </Link>
             ))}
+            <a href="/app" target="_blank" rel="noreferrer">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7l-5 3V6a2 2 0 0 1 2-2zm3 5v2h10V9H7zm0 4v2h7v-2H7z" /></svg>Business app ↗
+            </a>
             <a href="/demo/whatsapp" target="_blank" rel="noreferrer">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h10V5H7zm5 14.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" /></svg>Simulator ↗
             </a>
           </nav>
-          <div className="ad-side-foot">
-            <span className="ad-avatar">{(me.name || me.username).slice(0, 1).toUpperCase()}</span>
+          <div className="ux-side-foot">
+            <span className="ux-avatar">{(me.name || me.username).slice(0, 1).toUpperCase()}</span>
             <div><b>{me.name || me.username}</b><small>{me.role === 'owner' ? 'Owner' : 'Admin'} · @{me.username}</small></div>
             <button onClick={logout} title="Sign out">Sign out</button>
           </div>
         </aside>
-        <main className="ad-main">
-          <button className="ad-btn ghost sm ad-burger" onClick={() => setOpen(true)} style={{ marginBottom: 14 }} aria-label="Open menu">☰ Menu</button>
+        <main className="ux-main">
+          <button className="ux-btn ghost sm ux-burger" onClick={() => setOpen(true)} style={{ marginBottom: 14 }} aria-label="Open menu">☰ Menu</button>
           {children}
         </main>
       </div>

@@ -7,6 +7,10 @@ import { TEMPLATES, demoData, type BotData } from '../bot/store';
 import type { ShopSettings } from '../bot/types';
 import { kv } from './kv';
 import type { ChannelName } from './channels';
+import { PRESETS } from './presets';
+import { DEFAULT_AUTOMATION, cleanAutomation, type Automation } from './crm';
+
+export const isTemplate = (k: string) => Boolean(TEMPLATES[k] || PRESETS[k]);
 
 export type TenantStatus = 'trial' | 'active' | 'suspended';
 export type Plan = 'starter' | 'growth' | 'pro';
@@ -63,6 +67,8 @@ export type Tenant = {
   createdAt: string;
   updatedAt: string;
   lastActivityAt: string | null;
+  automation?: Automation;
+  origin?: 'admin' | 'signup';  // 'signup' = created by the business itself on /app/signup
 };
 
 export type Platform = { defaultChannel: ChannelName; updatedAt: string };
@@ -127,6 +133,9 @@ let migrated = false;
 export async function listTenantsMap(): Promise<Record<string, Tenant>> {
   let idx = (await kv.get<Record<string, Tenant>>(TK.index)) || {};
   if (!migrated && Object.keys(idx).length === 0) { idx = await migrateLegacy(idx); migrated = true; }
+  const ids = Object.keys(idx);
+  const last = await kv.mgetRaw(ids.map((i) => `pa:t:${i}:active`));
+  ids.forEach((i, n) => { if (last[n]) idx[i].lastActivityAt = JSON.parse(last[n] as string); });
   return idx;
 }
 export async function listTenants(): Promise<Tenant[]> {
@@ -167,7 +176,8 @@ export function cleanTenantInput(input: Record<string, unknown>): Partial<Tenant
   str('notes', 4000);
   if (typeof input.ownerPhone === 'string') out.ownerPhone = normalizePhone(input.ownerPhone);
   if (typeof input.whatsappNumber === 'string') out.whatsappNumber = normalizePhone(input.whatsappNumber);
-  if (typeof input.template === 'string' && TEMPLATES[input.template]) out.template = input.template;
+  if (typeof input.template === 'string' && isTemplate(input.template)) out.template = input.template;
+  if (input.automation && typeof input.automation === 'object') out.automation = cleanAutomation(input.automation as Record<string, unknown>, DEFAULT_AUTOMATION);
   if (typeof input.plan === 'string' && input.plan in PLANS) out.plan = input.plan as Plan;
   if (input.status === 'trial' || input.status === 'active' || input.status === 'suspended') out.status = input.status;
   if (input.channel === 'default' || input.channel === 'wishper' || input.channel === 'meta') out.channel = input.channel;
@@ -189,14 +199,15 @@ export function cleanTenantInput(input: Record<string, unknown>): Partial<Tenant
 }
 
 export function freshData(template: string): BotData {
-  const d = demoData(template);
-  return { ...d, customers: {}, orders: {}, threads: {}, seq: 1000, settings: { ...d.settings, ownerPhones: [], riderPhones: [] } };
+  const d = demoData(TEMPLATES[template] ? template : 'other');
+  return { ...d, customers: {}, orders: {}, threads: {}, seq: 1000, settings: { ...d.settings, ownerPhones: [], riderPhones: [], address: '', mapsUrl: '', upiId: '', reviewUrl: '' } };
 }
 
 function applyShop(d: BotData, t: Tenant): BotData {
   const shop: ShopFields = { ...t.shop };
   for (const k of Object.keys(shop) as (keyof ShopFields)[]) if (shop[k] === '' || shop[k] === undefined) delete shop[k];
   if (!shop.name && t.businessName) shop.name = t.businessName;
+  if (shop.address && !shop.mapsUrl) shop.mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(shop.address)}`;
   d.settings = { ...d.settings, ...shop, template: t.template };
   return d;
 }
@@ -210,13 +221,13 @@ export async function saveTenantData(t: Tenant, d: BotData) {
   await kv.set(TK.data(t.id), applyShop(d, t));
 }
 
-export async function createTenant(input: Record<string, unknown>): Promise<Tenant> {
+export async function createTenant(input: Record<string, unknown>, extra: Pick<Partial<Tenant>, 'origin'> = {}): Promise<Tenant> {
   const idx = await listTenantsMap();
   const fields = cleanTenantInput(input);
   if (!fields.businessName) throw new Error('Business name is required');
   let id = slug(fields.businessName);
   while (idx[id]) id = `${slug(fields.businessName).slice(0, 26)}-${Math.random().toString(36).slice(2, 6)}`;
-  const t: Tenant = { ...blankTenant(), ...fields, id, shop: { name: fields.businessName, ...(fields.shop || {}) } };
+  const t: Tenant = { ...blankTenant(), ...fields, ...extra, id, shop: { name: fields.businessName, ...(fields.shop || {}) } };
   if (t.status !== 'trial') t.trialEndsAt = null;
   idx[id] = t;
   await kv.set(TK.index, idx);
@@ -229,6 +240,7 @@ export async function updateTenant(id: string, input: Record<string, unknown>): 
   const cur = idx[id];
   if (!cur) throw new Error('Tenant not found');
   const fields = cleanTenantInput(input);
+  if (input.automation && typeof input.automation === 'object') fields.automation = cleanAutomation(input.automation as Record<string, unknown>, cur.automation || DEFAULT_AUTOMATION);
   const next: Tenant = { ...cur, ...fields, shop: { ...cur.shop, ...(fields.shop || {}) }, id, updatedAt: new Date().toISOString() };
   idx[id] = next;
   await kv.set(TK.index, idx);
@@ -238,11 +250,9 @@ export async function updateTenant(id: string, input: Record<string, unknown>): 
   return next;
 }
 
+/** Last-activity time is kept in its own key so busy chats never overwrite admin edits to the tenant record. */
 export async function touchTenant(id: string) {
-  const idx = await listTenantsMap();
-  if (!idx[id]) return;
-  idx[id].lastActivityAt = new Date().toISOString();
-  await kv.set(TK.index, idx);
+  await kv.set(`pa:t:${id}:active`, new Date().toISOString());
 }
 
 export async function deleteTenant(id: string) {
@@ -273,13 +283,15 @@ export async function saveServices(t: Tenant, services: { code: string; price: n
 export async function routeTenant(channel: ChannelName, key: string | undefined): Promise<Tenant | null> {
   const all = await listTenants(); // suspended shops are still matched, so the message can be logged and skipped
   const p = await getPlatform();
-  const on = all.filter((t) => effectiveChannel(t, p) === channel);
+  const keyOf = (t: Tenant) => (channel === 'wishper' ? t.wishperSession : t.metaPhoneNumberId);
+  // Self sign-ups only get messages once their own session / number is set, so they never take over the pilot shop's fallback.
+  const on = all.filter((t) => effectiveChannel(t, p) === channel && (t.origin !== 'signup' || keyOf(t)));
   if (key) {
     const hit = all.find((t) => (channel === 'wishper' ? t.wishperSession : t.metaPhoneNumberId) === key);
     if (hit) return hit;
   }
   // One shop on this channel without a session/number set: it gets the message.
-  const unkeyed = on.filter((t) => !(channel === 'wishper' ? t.wishperSession : t.metaPhoneNumberId));
+  const unkeyed = on.filter((t) => !keyOf(t));
   if (on.length === 1 && unkeyed.length === 1) return on[0];
   return null;
 }
