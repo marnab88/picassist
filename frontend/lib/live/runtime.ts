@@ -10,6 +10,7 @@ import { kv } from './kv';
 import { channelReady, sendMeta, sendWishper, type ChannelName } from './channels';
 import { parseReply, renderText, type Menu } from './textmode';
 import { TK, effectiveChannel, getPlatform, getTenantData, routeTenant, saveTenantData, touchTenant, type Tenant } from './tenants';
+import { bookingFailedReplies, cancelFailedReplies, conversationStateOnly, isLaundryMate, loadSession, pushChanges, rewriteCodes, statusUpdateFor, type LmSession, type StatusPush } from './laundrymate';
 import { bump } from './stats';
 
 export type LogEntry = { at: string; dir: 'in' | 'out' | 'error'; channel: ChannelName; phone: string; text: string; tenant?: string; tenantName?: string };
@@ -95,18 +96,127 @@ export async function handleInbound(source: ChannelName, routeKey: string | unde
   await log(t, { dir: 'in', channel: source, phone: from, text: input.type === 'text' ? input.text : input.type === 'button' ? `[${input.title || input.id}]` : '[location]' });
 
   const { outs, newOrders } = await withLock(t.id, async () => {
-    const d = await getTenantData(t);
-    const before = Object.keys(d.orders).length;
-    const store = new MemoryStore(d);
+    const kept = await getTenantData(t);
+
+    /*
+     * A LaundryMate shop's services, prices and orders come from LaundryMate;
+     * only the conversation state is ours. Everything below this point is the
+     * same for both kinds of shop — the engine cannot tell the difference,
+     * which is the whole point of loading a snapshot before it runs.
+     */
+    const linked = isLaundryMate(t);
+    let session: LmSession = { data: kept, serviceIds: {} };
+
+    if (linked) {
+      try {
+        session = await loadSession(t, from, kept);
+      } catch (e) {
+        /*
+         * LaundryMate is down or unreachable. Answering from a stale copy
+         * would mean quoting prices the shop may have changed and promising
+         * bookings that will never arrive, so the bot says nothing rather
+         * than something wrong, and the shop sees why in its log.
+         */
+        await log(t, { dir: 'error', channel: source, phone: from, text: `LaundryMate unreachable: ${(e as Error).message}` });
+
+        return { outs: [] as Outgoing[], newOrders: 0 };
+      }
+    }
+
+    const before = structuredClone(session.data);
+    const store = new MemoryStore(session.data);
     const res = new BotEngine(store, TEMPLATES[t.template] || TEMPLATES.laundry, new Date()).handle(from, input);
-    await saveTenantData(t, store.data);
-    return { outs: res, newOrders: Object.keys(store.data.orders).length - before };
+
+    if (!linked) {
+      await saveTenantData(t, store.data);
+
+      return { outs: res, newOrders: Object.keys(store.data.orders).length - Object.keys(before.orders).length };
+    }
+
+    /*
+     * Pushed before the replies go out, deliberately. The engine named the
+     * order itself and has already written that name into the message it
+     * wants sent; LaundryMate decides the real number, and the swap has to
+     * happen while the words are still in hand.
+     */
+    const push = await pushChanges(t, from, before, store.data, session.serviceIds);
+
+    for (const f of push.failed) {
+      await log(t, { dir: 'error', channel: source, phone: from, text: `LaundryMate refused ${f.code} (${f.kind}): ${f.reason}` });
+    }
+
+    const refusedCancel = push.failed.find((f) => f.kind === 'cancel');
+
+    if (refusedCancel) {
+      // The order is still going ahead, whatever the engine just said.
+      await saveTenantData(t, conversationStateOnly(store.data));
+
+      return { outs: cancelFailedReplies(from, refusedCancel.code, store.data.settings), newOrders: 0 };
+    }
+
+    const lost = push.failed.filter((f) => f.kind === 'place');
+
+    if (lost.length > 0) {
+      /*
+       * The order the customer has just been congratulated on does not exist.
+       * The confirmation is dropped rather than sent, and the shop is told.
+       */
+      await saveTenantData(t, conversationStateOnly(store.data));
+
+      return {
+        outs: bookingFailedReplies(from, store.data.settings, lost.map((f) => f.reason)),
+        newOrders: 0,
+      };
+    }
+
+    rewriteCodes(res, store.data, push.codeMap);
+    await saveTenantData(t, conversationStateOnly(store.data));
+
+    return { outs: res, newOrders: push.placed };
   });
   for (let i = 0; i < newOrders; i++) await bump('orders', t.id);
   await touchTenant(t.id);
 
   await deliver(t, channel, outs);
   return { ok: true, tenant: t.id, replies: outs.length };
+}
+
+/**
+ * Tells a customer that the shop has moved their order along.
+ *
+ * The bot cannot notice this by itself: it only runs when somebody writes to
+ * it, and "your clothes are ready" is the message nobody is around to ask for.
+ * So LaundryMate reports the step and this turns it into the sentence.
+ *
+ * Deduplicated on the step rather than on the delivery, because LaundryMate
+ * retries a push whose answer went missing — and a customer told twice that
+ * their order is ready starts to wonder whether either message was real.
+ */
+export async function deliverStatusPush(t: Tenant, push: StatusPush): Promise<{ sent: boolean; reason?: string }> {
+  const once = `pa:t:${t.id}:push:${push.order.code}:${push.status}`;
+
+  if (!(await kv.claim(once, 7 * 24 * 3600 * 1000))) {
+    return { sent: false, reason: 'already sent' };
+  }
+
+  const tpl = TEMPLATES[t.template] || TEMPLATES.laundry;
+  const outs = statusUpdateFor(push, tpl, t);
+
+  if (outs.length === 0) {
+    // The template has no sentence for this step, which is how it says the
+    // step is not worth a message.
+    return { sent: false, reason: 'nothing to say' };
+  }
+
+  const p = await getPlatform();
+  const channel = effectiveChannel(t, p);
+
+  if (t.status === 'suspended') return { sent: false, reason: 'suspended' };
+
+  await deliver(t, channel, outs);
+  await touchTenant(t.id);
+
+  return { sent: true };
 }
 
 /** Sends a plain message from the admin to check a tenant's channel works. */

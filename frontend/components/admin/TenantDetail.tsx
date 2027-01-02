@@ -12,12 +12,13 @@ type Order = { code: string; phone: string; customerName: string; serviceName: s
 type Customer = { phone: string; name: string | null; address: string | null; state: string; createdAt: string; lastInboundAt: string | null; lastOrderCode: string | null };
 type Detail = {
   tenant: Tenant; channel: Channel; platform: { defaultChannel: Channel };
+  laundrymate: { url: string; updates: boolean };
   settings: { name: string; address: string; hours: string; upiId?: string; reviewUrl?: string; ownerPhones: string[]; riderPhones: string[]; pickupSlots: string[]; closedDays: number[] };
   services: Service[]; orders: Order[]; customers: Customer[]; stats: TenantStats; days: Day[]; log: LogEntry[];
   template: { key: string; name: string; emoji: string; orderWord: string }; status: Status;
 };
 
-const TABS = ['Overview', 'Business', 'WhatsApp', 'Shop & services', 'Orders', 'Customers', 'Messages', 'Danger zone'] as const;
+const TABS = ['Overview', 'Business', 'WhatsApp', 'LaundryMate', 'Shop & services', 'Orders', 'Customers', 'Messages', 'Danger zone'] as const;
 type Tab = (typeof TABS)[number];
 
 const dateInput = (iso: string | null) => (iso ? new Date(iso).toISOString().slice(0, 10) : '');
@@ -43,6 +44,7 @@ export default function TenantDetail() {
   const [shop, setShop] = useState({ name: '', address: '', hours: '', upiId: '', reviewUrl: '', owners: '', riders: '', slots: '', closed: [] as number[] });
   const [svc, setSvc] = useState<Service[]>([]);
   const [testTo, setTestTo] = useState('');
+  const [lmKey, setLmKey] = useState('');
   const [confirm, setConfirm] = useState<'reset' | 'delete' | null>(null);
   const [typed, setTyped] = useState('');
 
@@ -73,6 +75,25 @@ export default function TenantDetail() {
     setBusy(true);
     try { fill(await api<Detail>(`/tenants/${id}`, { method: 'POST', body })); toast.ok(okText); return true; }
     catch (e) { toast.err((e as Error).message); return false; }
+    finally { setBusy(false); }
+  }
+
+  /**
+   * Pairing can half-succeed: the bot can read the shop but LaundryMate could
+   * not be told where to send updates. That is worth saying out loud rather
+   * than showing a green tick over a connection that will go quiet.
+   */
+  async function connect() {
+    setBusy(true);
+    try {
+      const res = await api<Detail & { connect: { updates: boolean; shop: string; warning: string | null } }>(
+        `/tenants/${id}`, { method: 'POST', body: { action: 'connect', key: lmKey } },
+      );
+      fill(res);
+      setLmKey('');
+      if (res.connect.warning) toast.err(`Connected to ${res.connect.shop || 'the shop'}, but order updates are off: ${res.connect.warning}`);
+      else toast.ok(`Connected to ${res.connect.shop || 'the shop'}. Prices, services and orders now come from their LaundryMate.`);
+    } catch (e) { toast.err((e as Error).message); }
     finally { setBusy(false); }
   }
 
@@ -209,6 +230,64 @@ export default function TenantDetail() {
               </div>
             </section>
           </div>
+        </div>
+      )}
+
+      {tab === 'LaundryMate' && (
+        <div className="ad-grid">
+          <section className="ad-card">
+            <h2>LaundryMate connection</h2>
+            <p className="sub">
+              When a shop runs LaundryMate, the bot reads that shop's own services, prices, customers and
+              orders instead of the copies kept here, and an order it books appears on their counter screen.
+              The shop's staff move orders along in LaundryMate; the bot never does.
+            </p>
+
+            {d.laundrymate.url ? (
+              <>
+                <div className="ad-kv">
+                  <div><span>Reading from</span><code>{d.laundrymate.url}</code></div>
+                  <div>
+                    <span>Order updates</span>
+                    {d.laundrymate.updates
+                      ? <b style={{ color: '#0E9F6E' }}>on — customers are told when their order moves</b>
+                      : <b style={{ color: '#B42328' }}>off — paste a fresh key to turn them on</b>}
+                  </div>
+                </div>
+                <div className="ad-actions">
+                  <button className="ad-btn ghost" disabled={busy} onClick={() => void action({ action: 'disconnect' }, 'Disconnected. The bot is back on its own data.')}>Disconnect</button>
+                </div>
+              </>
+            ) : (
+              <p className="ad-msg">Not connected. This shop's bot is running on PicAssist's own services and prices.</p>
+            )}
+
+            <div className="ad-form" style={{ marginTop: 16 }}>
+              <label>
+                Connection key <em>from Settings › WhatsApp chatbot in the shop's LaundryMate</em>
+                <input value={lmKey} onChange={(e) => setLmKey(e.target.value.trim())} placeholder="lmk_…" spellCheck={false} />
+              </label>
+            </div>
+            <div className="ad-actions">
+              <button className="ad-btn amber" disabled={busy || !lmKey} onClick={() => void connect()}>
+                {d.laundrymate.url ? 'Replace connection' : 'Connect'}
+              </button>
+            </div>
+            <p className="sub" style={{ marginTop: 10 }}>
+              One key is all that is needed — it carries the shop's address and token, and we tell their
+              LaundryMate where to send order updates ourselves.
+            </p>
+          </section>
+
+          <section className="ad-card">
+            <h2>What stays here</h2>
+            <p className="sub">
+              A connected shop still keeps its conversations on PicAssist: where each customer is in the
+              menu, what they have half-said, and the message history in the Messages tab. Only the facts —
+              services, prices, customers, orders — come from LaundryMate. If their LaundryMate cannot be
+              reached, the bot stays quiet rather than quoting a price that may have changed.
+            </p>
+          </section>
         </div>
       )}
 

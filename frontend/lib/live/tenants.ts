@@ -38,6 +38,26 @@ export type Tenant = {
   whatsappNumber: string;       // the shop's bot number, for display
   wishperSession: string;       // Wishper session code that receives this shop's messages
   metaPhoneNumberId: string;    // Meta Cloud API phone number id
+
+  /*
+   * A shop whose services, prices and orders live in LaundryMate rather than
+   * here. Both set means the bot reads and writes that instead of its own
+   * store; either one empty means this is an ordinary PicAssist shop.
+   *
+   * The token is a shop-scoped secret issued by LaundryMate. It is never sent
+   * to the browser: the admin screens show whether a shop is linked, not what
+   * it is linked with.
+   */
+  laundrymateUrl: string;
+  laundrymateToken: string;
+
+  /*
+   * Proves a status push really came from LaundryMate. Without it the bot
+   * would take "your order is ready" from anyone who found the URL, and a
+   * customer would walk to the shop for a bag that is still in the machine.
+   */
+  laundrymateCallbackSecret: string;
+
   shop: ShopFields;
   notes: string;
   createdAt: string;
@@ -121,7 +141,8 @@ export function blankTenant(): Tenant {
   return {
     id: '', businessName: '', template: 'laundry', ownerName: '', ownerEmail: '', ownerPhone: '', city: '', gstin: '',
     plan: 'starter', status: 'trial', trialEndsAt: new Date(now.getTime() + 14 * 864e5).toISOString(), paidUntil: null,
-    channel: 'default', whatsappNumber: '', wishperSession: '', metaPhoneNumberId: '', shop: {}, notes: '',
+    channel: 'default', whatsappNumber: '', wishperSession: '', metaPhoneNumberId: '',
+    laundrymateUrl: '', laundrymateToken: '', laundrymateCallbackSecret: '', shop: {}, notes: '',
     createdAt: now.toISOString(), updatedAt: now.toISOString(), lastActivityAt: null,
   };
 }
@@ -132,7 +153,17 @@ const slug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]
 export function cleanTenantInput(input: Record<string, unknown>): Partial<Tenant> {
   const out: Partial<Tenant> = {};
   const str = (k: keyof Tenant, max = 200) => { if (typeof input[k] === 'string') (out as Record<string, unknown>)[k] = (input[k] as string).trim().slice(0, max); };
-  (['businessName', 'ownerName', 'ownerEmail', 'city', 'gstin', 'wishperSession', 'metaPhoneNumberId'] as const).forEach((k) => str(k));
+  (['businessName', 'ownerName', 'ownerEmail', 'city', 'gstin', 'wishperSession', 'metaPhoneNumberId', 'laundrymateToken', 'laundrymateCallbackSecret'] as const).forEach((k) => str(k));
+
+  /*
+   * Trailing slash removed so the base can be joined without doubling it,
+   * and only http(s) accepted: this string is fetched server-side with a
+   * shop's token attached, so it decides where that secret is sent.
+   */
+  if (typeof input.laundrymateUrl === 'string') {
+    const raw = input.laundrymateUrl.trim().replace(/\/+$/, '');
+    out.laundrymateUrl = /^https?:\/\//.test(raw) ? raw.slice(0, 200) : '';
+  }
   str('notes', 4000);
   if (typeof input.ownerPhone === 'string') out.ownerPhone = normalizePhone(input.ownerPhone);
   if (typeof input.whatsappNumber === 'string') out.whatsappNumber = normalizePhone(input.whatsappNumber);
